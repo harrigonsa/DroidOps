@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import getpass
+import json
 import logging
 import re
 import sqlite3
@@ -24,8 +25,11 @@ from droidops.actions.types import (
     ActionType,
     build_command,
     command_text,
+    is_reductive,
     parse_action,
+    prioritize_commands,
     validate_setting,
+    whitelist_command,
 )
 from droidops.adb import parsers
 from droidops.adb.client import AdbClient
@@ -188,6 +192,30 @@ class ActionEngine:
     def _bucket(self, pkg: str) -> str | None:
         return parsers.parse_standby_bucket(self.client.shell_text("am", "get-standby-bucket", pkg))
 
+    def _whitelist(self) -> dict[str, str]:
+        return parsers.parse_deviceidle_whitelist(self.client.shell_text("dumpsys", "deviceidle", "whitelist"))
+
+    def _priority_state(self, pkg: str) -> dict[str, str | None]:
+        """Lo que 'Dar prioridad' cambia: lista sin optimización de batería, 2.º plano y standby."""
+        state: dict[str, str | None] = {"lista_bateria": self._whitelist().get(pkg),
+                                        "segundo_plano": self._bg_mode(pkg)}
+        if self.sdk is None or self.sdk >= 28:
+            state["standby"] = self._bucket(pkg)
+        return state
+
+    @staticmethod
+    def _priority_text(state: dict[str, str | None]) -> str:
+        parts = ["batería: sin restricción" if state.get("lista_bateria") else "batería: optimizada",
+                 f"2.º plano: {state.get('segundo_plano') or 'permitido'}"]
+        if "standby" in state:
+            parts.append(f"standby: {state.get('standby') or '-'}")
+        return " · ".join(parts)
+
+    @staticmethod
+    def _has_priority(state: dict[str, str | None]) -> bool:
+        return (bool(state.get("lista_bateria")) and state.get("segundo_plano") in (None, "allow")
+                and ("standby" not in state or state.get("standby") in (None, "active", "exempted")))
+
     def _setting(self, target: str) -> str | None:
         namespace, key = target.split("/", 1)
         return parsers.parse_setting_value(self.client.shell_text("settings", "get", namespace, key))
@@ -202,6 +230,8 @@ class ActionEngine:
             return self._bucket(target)
         if action == ActionType.SETTING:
             return self._setting(target)
+        if action == ActionType.PRIORITIZE:
+            return json.dumps(self._priority_state(target), ensure_ascii=False)
         return None
 
     # --- vista previa -------------------------------------------------------------
@@ -228,7 +258,7 @@ class ActionEngine:
                     item.status, item.reason = BLOQUEADA, f"Nombre de paquete inválido: {item.target!r}"
                     continue
                 item.entry = self.resolver.get(item.target)
-                if item.target in keep:
+                if item.target in keep and is_reductive(action, item.value):
                     item.status, item.reason = OMITIDA, "El perfil la marca como 'conservar'."
                     continue
             self._fill_current(item, states)
@@ -239,7 +269,12 @@ class ActionEngine:
             if not verdict.allowed:
                 item.status, item.reason = BLOQUEADA, verdict.reason
                 continue
-            item.command = build_command(action, item.target, item.value)
+            if action == ActionType.PRIORITIZE:
+                item.command = []
+                for args in prioritize_commands(item.target, self.sdk):
+                    item.command += ([";"] if item.command else []) + args
+            else:
+                item.command = build_command(action, item.target, item.value)
         return Plan(self.device_id, items, profile_id)
 
     def _fill_current(self, item: PlanItem, states: dict[str, str]) -> None:
@@ -289,6 +324,15 @@ class ActionEngine:
             item.value = None if action == ActionType.RESTRICT_BG else wanted
             if mode == wanted:
                 skip("Ya tiene ese modo de segundo plano.")
+        elif action == ActionType.PRIORITIZE:
+            if uninstalled:
+                return skip("Está desinstalada.")
+            if state == PackageState.DISABLED:
+                return skip("Está desactivada: reactívela primero.")
+            priority = self._priority_state(target)
+            item.current = self._priority_text(priority)
+            if self._has_priority(priority):
+                skip("Ya tiene prioridad (sin restricciones).")
         elif action in (ActionType.STANDBY_RESTRICTED, ActionType.STANDBY):
             if self.sdk is not None and self.sdk < 28:
                 return skip("Requiere Android 9 o superior.")
@@ -417,6 +461,8 @@ class ActionEngine:
 
     def _execute(self, session_id: int, action: ActionType, target: str,
                  value: str | None) -> tuple[bool, int, str | None]:
+        if action == ActionType.PRIORITIZE:
+            return self._execute_priority(session_id, target)
         previous = self._read_previous(action, target)
         args = build_command(action, target, value)
         result = self.client.shell(*args)
@@ -435,6 +481,60 @@ class ActionEngine:
         log_id = self._log_action(session_id, target, action.value, previous, new_value,
                                   command_text(args), result.exit_code, result.output)
         return ok, log_id, detail
+
+    def _execute_priority(self, session_id: int, target: str) -> tuple[bool, int, str | None]:
+        before = self._priority_state(target)
+        commands: list[str] = []
+        outputs: list[str] = []
+        exit_code, detail = 0, None
+        for args in prioritize_commands(target, self.sdk):
+            # Solo lo que falta: así deshacer devuelve exactamente lo que había.
+            if args[0] == "dumpsys" and before.get("lista_bateria"):
+                continue
+            if args[0] == "cmd" and before.get("segundo_plano") in (None, "allow"):
+                continue
+            if args[0] == "am" and before.get("standby") in (None, "active", "exempted"):
+                continue
+            result = self.client.shell(*args)
+            commands.append(command_text(args))
+            outputs.append(result.output.strip())
+            if not _succeeded(result):
+                exit_code = result.exit_code or 1
+                detail = result.output.strip()[:300] or f"código {result.exit_code}"
+                break
+        after = self._priority_state(target)
+        if exit_code == 0 and not after.get("lista_bateria"):
+            exit_code, detail = 1, "El celular no la agregó a la lista sin optimización de batería."
+        log_id = self._log_action(
+            session_id, target, ActionType.PRIORITIZE.value, json.dumps(before, ensure_ascii=False),
+            json.dumps(after, ensure_ascii=False), "; ".join(commands) or "(ya tenía prioridad)",
+            exit_code, "\n".join(outputs),
+        )
+        return exit_code == 0, log_id, detail
+
+    def _revert_priority(self, target: str, previous: str | None) -> list[str]:
+        try:
+            before = json.loads(previous or "{}")
+        except ValueError:
+            before = {}
+        now = self._priority_state(target)
+        commands: list[list[str]] = []
+        if not before.get("lista_bateria") and now.get("lista_bateria") == "user":
+            commands.append(whitelist_command(target, add=False))
+        old_bg = before.get("segundo_plano") or "allow"
+        if (now.get("segundo_plano") or "allow") != old_bg:
+            commands.append(build_command(ActionType.ALLOW_BG, target, old_bg))
+        old_bucket = before.get("standby")
+        if "standby" in now and old_bucket in SETTABLE_BUCKETS and now.get("standby") != old_bucket:
+            commands.append(build_command(ActionType.STANDBY, target, old_bucket))
+        done = []
+        # Vuelve al estado exacto de antes (aunque fuera más restrictivo): es deshacer, no una acción nueva.
+        for args in commands:
+            result = self.client.shell(*args)
+            if not _succeeded(result):
+                raise ActionError(f"{command_text(args)} falló: {result.output.strip()[:200]}")
+            done.append(command_text(args))
+        return done
 
     def _log_action(self, session_id: int, target: str, action: str, previous: str | None,
                     new_value: str | None, command: str, exit_code: int, output: str) -> int:
@@ -524,6 +624,8 @@ class ActionEngine:
             return [self._run_guarded(ActionType.STANDBY, target, bucket)]
         if action == ActionType.SETTING:
             return [self._run_guarded(ActionType.SETTING, target, previous)]
+        if action == ActionType.PRIORITIZE:
+            return self._revert_priority(target, previous)
         raise ActionError(f"No se sabe deshacer la acción {action}.")
 
     def undo_action(self, action_id: int) -> list[str]:

@@ -106,6 +106,9 @@ def main() -> int:
     wait(state)
     flows.run_actions(state, window, [ActionRequest("restrict_bg", "com.spotify.music")])
     wait(state)
+    # App de la empresa: protegida y con prioridad (lo que más cuesta encontrar la primera vez).
+    flows.apply_protection(state, window, ["com.whatsapp"], [], True)
+    wait(state)
     window.views["bateria"].run_analysis()
     wait(state)
     window.views["seguridad"].run_audit()
@@ -137,6 +140,26 @@ def main() -> int:
     shot("flota", "06_flota.png")
     shot("reportes", "07_reportes.png")
     shot("ajustes", "09_analisis_ia.png", lambda: window.views["ajustes"].tabs.setCurrentIndex(1))
+
+    def select_company_app():
+        view = window.views["paquetes"]
+        view.search.setText("whatsapp")
+        for _ in range(10):
+            QApplication.processEvents()
+        view.table.selectRow(0)
+
+    shot("paquetes", "10_proteger_app.png", select_company_app)
+    window.views["paquetes"].search.setText("")
+    from droidops.ui.widgets.protect import ProtectAppsDialog
+
+    dialog = ProtectAppsDialog(flows.app_choices(state, state.device_id), window)
+    dialog.show()
+    dialog.search.setText("")
+    for _ in range(30):
+        QApplication.processEvents()
+    dialog.grab().save(str(out / "11_proteger_dialogo.png"))
+    print("captura:", out / "11_proteger_dialogo.png")
+    dialog.close()
     apply_theme(app, LIGHT)
     state.set_theme(LIGHT)
     shot("paquetes", "08_paquetes_claro.png", select_package)

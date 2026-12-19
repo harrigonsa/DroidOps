@@ -63,7 +63,50 @@ línea base**: siempre se puede volver a él.
 Si una actualización del fabricante reinstala apps que se habían quitado, DroidOps lo avisa al escanear
 y ofrece volver a aplicarlo.
 
-## 5. Paquetes: qué tiene el celular
+## 5. Proteger las apps de la empresa (hágalo primero)
+
+Antes de optimizar un celular, **proteja las apps que usa la empresa** (nómina, ventas, CRM, MDM, banca,
+correo, WhatsApp de trabajo...). Una app protegida:
+
+- **Nunca** se desinstala, desactiva ni restringe: ni con los botones, ni con un perfil, ni con una
+  propuesta de Claude. La vista previa la muestra **BLOQUEADA**. Solo el modo experto podría tocarla.
+- Sale con el escudo 🛡 en la lista de Paquetes y se puede filtrar con **🛡 Solo protegidas**.
+- Con **Dar prioridad**, Android deja de dormirla: funciona **sin restricciones de batería ni de segundo
+  plano** y recibe sus notificaciones a tiempo.
+
+**Pasos:**
+
+1. Conecte el celular y pulse **Escanear** (vista Dispositivo).
+2. Pulse el botón verde **🛡 Proteger apps de la empresa...** (está en Dispositivo y arriba en Paquetes).
+3. Busque la app por nombre o paquete (por ejemplo `ventas` o `com.miempresa`), **márquela** y deje activada
+   la casilla **Dar prioridad también (recomendado)**.
+4. Pulse **🛡 Guardar protección**. Si el celular está conectado aparece la **vista previa** de *Dar
+   prioridad*: revísela y confirme.
+
+También puede hacerlo desde **Paquetes**: seleccione la app y, en el recuadro verde **¿Es una app de la
+empresa?**, pulse **🛡 Proteger y dar prioridad**. Para varias a la vez, márquelas y use el botón verde de
+abajo. **Quitar protección** la deja como cualquier otra app.
+
+**Qué hace "Dar prioridad"** (lo mismo que *Ajustes > Apps > [la app] > Batería > Sin restricciones*):
+
+| Cambio | Para qué | Se deshace |
+|---|---|---|
+| La saca de la **optimización de batería** | El ahorro de energía (Doze) no la duerme | Historial > Deshacer |
+| **Permite el segundo plano** | Puede sincronizar y recibir mensajes con la pantalla apagada | Historial > Deshacer |
+| La pone en el grupo de uso **activo** (Android 9+) | Android no la limita por usarse poco | Historial > Deshacer |
+
+Notas:
+
+- La protección se guarda **en este PC** y sirve para todos los celulares que atienda desde aquí. Para
+  llevarla a otro PC, agregue la app a un perfil con la acción **Conservar** (y **Dar prioridad**) y exporte
+  el perfil.
+- Dar prioridad se aplica **en cada celular**. Si una actualización de Android la vuelve a limitar, pulse de
+  nuevo **Proteger y dar prioridad**: la vista previa dirá si ya la tiene.
+- En **Xiaomi** active además, en el celular, *Ajustes > Apps > [la app] > Inicio automático*; en algunos
+  **Huawei/Honor**, *Batería > Inicio de aplicaciones > Gestionar manualmente*. Esas opciones no se pueden
+  cambiar por ADB.
+
+## 6. Paquetes: qué tiene el celular
 
 La vista **Paquetes** muestra cada app con su nombre, riesgo, estado y descripción (en español para las
 apps más comunes de Samsung, Xiaomi, Motorola y Google). Se puede filtrar por lista, riesgo, estado,
@@ -77,8 +120,8 @@ sistema/usuario o buscar por texto.
 | **Inseguro** | Puede dejar el celular inutilizable. Bloqueado salvo en modo experto. |
 
 Al seleccionar una app, el panel derecho muestra su descripción, qué otras apps la necesitan y de qué
-depende. Ahí mismo su empresa puede escribir su propia descripción, ajustar el riesgo o marcarla como
-**Conservar siempre** (nunca se tocará en esta oficina).
+depende. Ahí mismo su empresa puede escribir su propia descripción, ajustar el riesgo o protegerla con
+**🛡 Proteger y dar prioridad** (ver la sección 5).
 
 ### Acciones
 
@@ -87,24 +130,27 @@ depende. Ahí mismo su empresa puede escribir su propia descripción, ajustar el
 | **Desinstalar** | Quita la app para el usuario del celular (la copia del sistema queda intacta). | Restaurar |
 | **Desactivar** | Congela la app: no corre ni aparece. | Reactivar |
 | **Restringir 2.º plano** | La app abre normal, pero no corre en segundo plano. | Desde Historial |
+| **🛡 Proteger y dar prioridad** | La protege y la deja funcionar sin restricciones (sección 5). | Quitar protección / Historial |
+| **Dar prioridad** | Solo la parte de batería y segundo plano, sin protegerla. | Desde Historial |
 | **Restaurar / Reactivar** | Devuelve la app. | — |
 
 **Ninguna acción se aplica sin pasar por la vista previa**, que muestra qué se hará, qué se omite (ya
 estaba así, no está instalada) y qué está **BLOQUEADO** por los guardarraíles.
 
-## 6. Guardarraíles: lo que DroidOps no deja tocar
+## 7. Guardarraíles: lo que DroidOps no deja tocar
 
 - Una lista **"nunca tocar"** con lo esencial de Android (sistema, teléfono, ajustes, Play Store, servicios
   de Google, instalador de apps, Bluetooth, etc.) y lo crítico de cada marca. **Nunca** se puede tocar, ni
   en modo experto.
 - El **teclado, la pantalla de inicio, la app de SMS y la de teléfono** que estén en uso en ese celular.
-- Las apps **Inseguro**, las listas de cada marca y las marcadas **Conservar siempre**: solo en modo experto.
+- Las apps **Inseguro**, las listas de cada marca y las **protegidas de la empresa** (🛡, sección 5): solo en
+  modo experto.
 - DroidOps solo hace cambios reversibles: nada de root, desbloqueo de bootloader ni borrado de archivos
   del sistema.
 
 **Modo experto** (Ajustes): pide escribir `EXPERTO` dos veces y dura hasta cerrar el programa.
 
-## 7. Batería
+## 8. Batería
 
 La vista **Batería** muestra:
 
@@ -115,7 +161,7 @@ La vista **Batería** muestra:
 Se pueden seleccionar varias y restringirlas o congelarlas en lote. También se puede bajar la escala de
 animaciones a 0.5x para que el celular se sienta más rápido.
 
-## 8. Seguridad
+## 9. Seguridad
 
 La vista **Seguridad** revisa el celular y agrupa los hallazgos por severidad (alta, media, baja,
 información), cada uno con su recomendación:
@@ -127,7 +173,7 @@ información), cada uno con su recomendación:
   predeterminadas (navegador, SMS, teléfono, asistente).
 - Apps de una lista de **sospechosas** conocidas.
 
-## 9. Flota y perfiles
+## 10. Flota y perfiles
 
 - **Inventario:** todos los celulares que han pasado por DroidOps, con responsable, área, etiqueta de
   activo y notas.
@@ -139,7 +185,7 @@ información), cada uno con su recomendación:
   botón **Cargar perfiles de ejemplo** lo recupera.
 - Desde Historial, **Guardar como perfil** convierte lo aplicado en un celular en un perfil para los demás.
 
-## 10. Historial y deshacer
+## 11. Historial y deshacer
 
 Cada vez que se aplica algo se crea una **sesión** con todas sus acciones y el valor anterior de cada una.
 
@@ -152,7 +198,7 @@ Cada vez que se aplica algo se crea una **sesión** con todas sus acciones y el 
   Queda en el reporte.
 - **Exportar a CSV** el historial de un equipo.
 
-## 11. Reportes
+## 12. Reportes
 
 - **Reporte del equipo (PDF o HTML):** ficha, antes y después (apps activas, espacio libre, batería), apps
   que cambiaron, acciones aplicadas, hallazgos de seguridad y lista de pruebas. Ideal para entregar el
@@ -162,7 +208,7 @@ Cada vez que se aplica algo se crea una **sesión** con todas sus acciones y el 
 
 Los reportes se guardan por defecto en `%LOCALAPPDATA%\DroidOps\reportes` (se cambia en Ajustes).
 
-## 12. Análisis con IA (Claude)
+## 13. Análisis con IA (Claude)
 
 En **Ajustes > Análisis con IA**, Claude revisa las apps del equipo y propone los cambios en un perfil que
 DroidOps importa. Claude **no se conecta al celular**: trabaja sobre un informe que exporta DroidOps.
@@ -183,21 +229,21 @@ DroidOps importa. Claude **no se conecta al celular**: trabaja sobre un informe 
    BLOQUEADO y no se aplica aunque Claude lo haya propuesto.
 7. Pruebe el celular con la lista de pruebas. Si algo falla: **Historial > Deshacer sesión**.
 
-## 13. Ajustes
+## 14. Ajustes
 
 - **adb:** qué adb se usa (el incluido es el recomendado), descargarlo de Google, reiniciarlo.
 - **Catálogo:** actualizarlo ahora o cada cuántos días.
 - **Modo experto**, **tema oscuro o claro** y **carpeta de reportes**.
-- **Análisis con IA:** ver la sección 12.
+- **Análisis con IA:** ver la sección 13.
 - **Acerca de:** versión, creador y créditos.
 
-## 14. Al terminar con un celular
+## 15. Al terminar con un celular
 
 1. Revise la **lista de pruebas** en Historial.
 2. Genere el **reporte del equipo** si lo va a entregar.
 3. En el celular, apague la **Depuración USB** (y vuelva a activar el Bloqueador automático en Samsung).
 
-## 15. Problemas frecuentes
+## 16. Problemas frecuentes
 
 | Síntoma | Solución |
 |---|---|
@@ -208,8 +254,9 @@ DroidOps importa. Claude **no se conecta al celular**: trabaja sobre un informe 
 | Xiaomi: "permiso denegado" al desactivar | Active "Depuración USB (configuración de seguridad)". |
 | Una app volvió tras una actualización | Escanee: DroidOps lo avisa y ofrece reaplicar. |
 | Algo dejó de funcionar | Historial > Deshacer sesión (o Restaurar al primer escaneo). |
+| Una app de la empresa deja de recibir notificaciones o se cierra sola | Paquetes > selecciónela > **🛡 Proteger y dar prioridad**. En Xiaomi active también su *Inicio automático*. |
 
-## 16. Línea de comandos (para soporte técnico)
+## 17. Línea de comandos (para soporte técnico)
 
 `DroidOps.exe` también acepta comandos. Desde PowerShell, agregue `| Out-Host` para ver la salida:
 
@@ -217,6 +264,8 @@ DroidOps importa. Claude **no se conecta al celular**: trabaja sobre un informe 
 .\DroidOps.exe status | Out-Host                      # adb, celulares, catálogo
 .\DroidOps.exe guia samsung | Out-Host                # guía de conexión por marca
 .\DroidOps.exe scan | Out-Host
+.\DroidOps.exe proteger com.miempresa.ventas | Out-Host        # proteger una app de la empresa
+.\DroidOps.exe apply --prioritize com.miempresa.ventas | Out-Host   # darle prioridad (con vista previa)
 .\DroidOps.exe apply --profile "Ejemplo - Xiaomi oficina básica" --dry-run | Out-Host
 .\DroidOps.exe undo --session 3 | Out-Host
 .\DroidOps.exe report --formato pdf | Out-Host
@@ -224,7 +273,7 @@ DroidOps importa. Claude **no se conecta al celular**: trabaja sobre un informe 
 .\DroidOps.exe --help | Out-Host                      # todos los comandos
 ```
 
-## 17. Créditos
+## 18. Créditos
 
 - **DroidOps:** creado por Harrison González Santa, ingeniero de sistemas, especialista en sistemas de
   información gerencial. Hecho en Colombia.

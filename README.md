@@ -23,6 +23,11 @@
 
 - **One file, nothing to install.** `DroidOps.exe` ships with its own `adb`. Copy it to any Windows 10/11
   PC, plug in a phone with USB debugging enabled and it works.
+- **🛡 Protect company apps — and give them priority.** Mark your company's apps (payroll, sales, CRM,
+  MDM, banking, messaging) once: nothing in DroidOps — buttons, profiles or Claude's proposals — can
+  uninstall, disable or restrict them. **Give priority** does what *Battery › Unrestricted* does on the
+  phone: removes battery optimization, allows background work and sets the standby bucket to *active*,
+  so the app keeps running and gets its notifications. Reversible from History.
 - **Step-by-step connection guides** per brand (Samsung, Xiaomi, Motorola, Oppo/Realme/OnePlus,
   Huawei/Honor, Pixel), with text mock-ups of each phone screen and troubleshooting. DroidOps also tells
   you *why* Windows sees the phone but adb doesn't (missing driver, debugging off, charge-only cable).
@@ -56,6 +61,8 @@
 
 | | |
 |---|---|
+| ![Protect company app](docs/screenshots/10_proteger_app.png) | ![Protect dialog](docs/screenshots/11_proteger_dialogo.png) |
+| **Protect company apps:** shield, green panel and *Protect and give priority* | **Pick the company apps** and give them priority in one step |
 | ![Device](docs/screenshots/01_dispositivo.png) | ![Security](docs/screenshots/04_seguridad.png) |
 | **Device:** connection status, phone details and per-brand USB debugging guide | **Security:** findings grouped by severity with recommendations |
 | ![History](docs/screenshots/05_historial.png) | ![Fleet](docs/screenshots/06_flota.png) |
@@ -73,7 +80,7 @@
 2. On the phone: **Settings › About phone**, tap **Build number** 7 times, then enable **USB debugging**
    in **Developer options** (Xiaomi: also **USB debugging (Security settings)**).
 3. Run `DroidOps.exe`, plug in the phone and accept the "Allow USB debugging?" prompt.
-4. **Scan** → review **Packages** → apply with preview. The first scan is kept as a baseline you can always
+4. **Scan** → **🛡 Protect company apps** (green button) → review **Packages** → apply with preview. The first scan is kept as a baseline you can always
    go back to.
 
 Windows SmartScreen may warn because the executable is not code-signed: choose *More info › Run anyway*.

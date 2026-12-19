@@ -287,3 +287,67 @@ def test_scan_saved_first_is_baseline(env):
     first = save_scan(db, device_id, info, read_packages(client, details=False), ScanKind.INICIAL)
     second = save_scan(db, device_id, info, read_packages(client, details=False), ScanKind.REESCANEO)
     assert baseline_scan_id(db, device_id) == first != second
+
+
+# --- dar prioridad --------------------------------------------------------------------------------
+
+def test_prioritize_applies_three_changes_and_undo_restores_exactly(env):
+    engine, dev, db = env["engine"](), env["dev"], env["db"]
+    wa = "com.whatsapp"
+    dev.appops[(wa, "RUN_ANY_IN_BACKGROUND")] = "ignore"
+    dev.buckets[wa] = 40
+    before = (dict(dev.idle_whitelist), dict(dev.appops), dict(dev.buckets))
+    plan = engine.plan([ActionRequest(A.PRIORITIZE, wa)])
+    item = plan.items[0]
+    assert item.status == "aplicar" and "batería: optimizada" in item.current
+    assert item.command[:4] == ["dumpsys", "deviceidle", "whitelist", f"+{wa}"]
+    result = engine.apply(plan)
+    assert (result.done, result.failed) == (1, 0)
+    assert dev.idle_whitelist[wa] == "user"
+    assert dev.appops[(wa, "RUN_ANY_IN_BACKGROUND")] == "allow"
+    assert dev.buckets[wa] == 10
+    row = db.execute("SELECT * FROM actions_log WHERE action = 'prioritize'").fetchone()
+    assert "deviceidle whitelist +com.whatsapp" in row["command"] and row["exit_code"] == 0
+    assert engine.plan([ActionRequest(A.PRIORITIZE, wa)]).items[0].reason.startswith("Ya tiene prioridad")
+
+    engine.undo_session(result.session_id)
+    assert (dict(dev.idle_whitelist), dict(dev.appops), dict(dev.buckets)) == before
+
+
+def test_prioritize_only_touches_what_is_missing(env):
+    engine, dev, db = env["engine"](), env["dev"], env["db"]
+    wa = "com.whatsapp"
+    dev.idle_whitelist[wa] = "user"            # ya estaba sin optimización de batería
+    dev.buckets[wa] = 30
+    result = engine.apply(engine.plan([ActionRequest(A.PRIORITIZE, wa)]))
+    command = db.execute("SELECT command FROM actions_log WHERE action = 'prioritize'").fetchone()[0]
+    assert "deviceidle" not in command and "set-standby-bucket com.whatsapp active" in command
+    engine.undo_session(result.session_id)
+    assert dev.idle_whitelist[wa] == "user" and dev.buckets[wa] == 30   # deshacer no la saca de la lista
+
+
+def test_protected_company_app_can_be_prioritized_but_not_restricted(env):
+    from droidops.catalog.resolver import set_override
+
+    db = env["db"]
+    set_override(db, "com.whatsapp", keep_always=True, notes="App de la empresa")
+    engine = env["engine"]()
+    plan = engine.plan([ActionRequest(A.PRIORITIZE, "com.whatsapp"), ActionRequest(A.RESTRICT_BG, "com.whatsapp"),
+                        ActionRequest(A.UNINSTALL, "com.whatsapp")])
+    assert [i.status for i in plan.items] == ["aplicar", "bloqueada", "bloqueada"]
+
+
+def test_profile_keep_does_not_skip_prioritize(env):
+    engine = env["engine"]()
+    plan = engine.plan([ActionRequest(A.KEEP, "com.whatsapp"), ActionRequest(A.PRIORITIZE, "com.whatsapp"),
+                        ActionRequest(A.RESTRICT_BG, "com.whatsapp")])
+    assert [i.status for i in plan.items] == ["omitida", "aplicar", "omitida"]
+
+
+def test_prioritize_skips_uninstalled_and_fails_cleanly(env):
+    engine, dev = env["engine"](), env["dev"]
+    dev.packages[FB].installed = False
+    assert engine.plan([ActionRequest(A.PRIORITIZE, FB)]).items[0].reason == "Está desinstalada."
+    dev.responses[f"dumpsys deviceidle whitelist +{GAME}"] = f"Package not found: {GAME}\n"
+    result = engine.apply(engine.plan([ActionRequest(A.PRIORITIZE, GAME)]))
+    assert result.failed == 1 and GAME not in dev.idle_whitelist

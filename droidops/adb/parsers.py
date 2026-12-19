@@ -258,6 +258,18 @@ def parse_role_holders(text: str) -> list[str]:
     return [t for t in tokens if is_package_name(t)]
 
 
+def parse_deviceidle_whitelist(text: str) -> dict[str, str]:
+    """'dumpsys deviceidle whitelist' -> {paquete: tipo}. Tipos: user, system, system-excidle."""
+    result: dict[str, str] = {}
+    for line in text.splitlines():
+        parts = [p.strip() for p in line.strip().split(",")]
+        if len(parts) >= 2 and parts[0] in ("user", "system", "system-excidle") and is_package_name(parts[1]):
+            # 'system' pesa más que 'system-excidle' y que 'user': no se puede quitar desde ADB.
+            if result.get(parts[1]) != "system":
+                result[parts[1]] = parts[0]
+    return result
+
+
 STANDBY_BUCKETS = {
     5: "exempted", 10: "active", 20: "working_set", 30: "frequent",
     40: "rare", 45: "restricted", 50: "never",

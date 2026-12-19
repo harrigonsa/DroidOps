@@ -13,6 +13,7 @@ from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
 DARK, LIGHT = "oscuro", "claro"
+PROTECT_GREEN = "#1f8a4c"   # 'Proteger apps de la empresa': verde en ambos temas (texto blanco encima)
 THEMES = (DARK, LIGHT)
 
 
@@ -140,6 +141,12 @@ QPushButton:hover {{ border-color: {c.highlight}; }}
 QPushButton:disabled {{ color: {c.muted}; }}
 QPushButton[primary="true"] {{ background: {c.highlight}; color: {c.highlight_text}; border-color: {c.highlight}; }}
 QPushButton[danger="true"] {{ background: {c.error[0]}; color: {c.error[1]}; border-color: {c.error[0]}; }}
+QFrame[protect="true"] {{ background: {c.ok[0]}; border: 2px solid {PROTECT_GREEN}; border-radius: 8px; }}
+QFrame[protect="true"] QLabel {{ color: {c.ok[1]}; background: transparent; }}
+QPushButton[protect="true"] {{ background: {PROTECT_GREEN}; color: #ffffff; border-color: {PROTECT_GREEN};
+    font-weight: 600; padding: 6px 14px; }}
+QPushButton[protect="true"]:hover {{ background: #24a35a; }}
+QPushButton[protect="true"]:disabled {{ background: {c.button}; color: {c.muted}; border-color: {c.border}; }}
 QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ background: {c.base}; color: {c.text};
     border: 1px solid {c.border}; border-radius: 4px; padding: 3px 6px; }}
 QComboBox QAbstractItemView {{ background: {c.base}; color: {c.text}; selection-background-color: {c.highlight}; }}

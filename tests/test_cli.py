@@ -153,3 +153,20 @@ def test_incomplete_session_is_reported(run):
     assert "quedó incompleta" in out
     code, out = run("resume", "--session", "1")
     assert code == 0 and "completa" in out
+
+
+def test_protect_and_prioritize_from_cli(run):
+    code, out = run("proteger")
+    assert code == 0 and "No hay apps protegidas" in out
+    code, out = run("proteger", "com.whatsapp", "--nota", "Ventas")
+    assert code == 0 and "protegida" in out and "--prioritize" in out
+    code, out = run("proteger")
+    assert "com.whatsapp" in out and "Ventas" in out
+    run("scan")
+    run.answers.append("s")
+    code, out = run("apply", "--prioritize", "com.whatsapp", "--uninstall", "com.whatsapp")
+    assert code == 0, out
+    assert "Dar prioridad" in out and "BLOQUEADA" in out.upper()
+    assert run.dev.idle_whitelist["com.whatsapp"] == "user" and run.dev.packages["com.whatsapp"].installed
+    code, out = run("proteger", "com.whatsapp", "--quitar")
+    assert "ya no está protegida" in out

@@ -19,6 +19,7 @@ class ActionType(StrEnum):
     STANDBY = "standby"                         # am set-standby-bucket <bucket>
     SETTING = "setting"                         # settings put|delete (lista blanca)
     KEEP = "keep"                               # conservar: no hace nada, bloquea otras acciones
+    PRIORITIZE = "prioritize"                   # sin optimización de batería + 2.º plano + standby activo
 
 
 ACTION_LABELS_ES = {
@@ -32,6 +33,7 @@ ACTION_LABELS_ES = {
     ActionType.STANDBY: "Cambiar standby",
     ActionType.SETTING: "Ajuste global",
     ActionType.KEEP: "Conservar",
+    ActionType.PRIORITIZE: "Dar prioridad",
 }
 
 PACKAGE_ACTIONS = {ActionType.UNINSTALL, ActionType.DISABLE, ActionType.RESTORE, ActionType.ENABLE}
@@ -106,12 +108,34 @@ def build_command(action: ActionType, target: str, value: str | None = None) -> 
         if mode not in ("allow", "ignore", "deny", "default", "foreground"):
             raise ActionError(f"Modo de appops inválido: {mode}")
         return ["cmd", "appops", "set", pkg, BG_OP, mode]
+    if action == ActionType.PRIORITIZE:
+        return whitelist_command(pkg, add=True)
     if action in (ActionType.STANDBY_RESTRICTED, ActionType.STANDBY):
         bucket = (value or ("restricted" if action == ActionType.STANDBY_RESTRICTED else "active")).lower()
         if bucket not in SETTABLE_BUCKETS:
             raise ActionError(f"Bucket de standby inválido: {bucket}")
         return ["am", "set-standby-bucket", pkg, bucket]
     raise ActionError(f"La acción {action} no genera comandos.")
+
+
+def whitelist_command(pkg: str, *, add: bool) -> list[str]:
+    """Lista de Android de apps sin optimización de batería (la de Ajustes > Batería > Sin restricciones)."""
+    pkg = validate_package(pkg)
+    return ["dumpsys", "deviceidle", "whitelist", ("+" if add else "-") + pkg]
+
+
+def prioritize_commands(pkg: str, sdk: int | None = None) -> list[list[str]]:
+    """'Dar prioridad': lo mismo que 'Sin restricciones' en los ajustes de batería de la app, por ADB.
+
+    1. La saca de la optimización de batería (Doze no la duerme).
+    2. Le permite correr en segundo plano.
+    3. La pone en el grupo de standby 'active' (Android 9+), para que no la limiten por poco uso.
+    """
+    pkg = validate_package(pkg)
+    commands = [whitelist_command(pkg, add=True), ["cmd", "appops", "set", pkg, BG_OP, "allow"]]
+    if sdk is None or sdk >= 28:
+        commands.append(["am", "set-standby-bucket", pkg, "active"])
+    return commands
 
 
 def command_text(args: list[str]) -> str:

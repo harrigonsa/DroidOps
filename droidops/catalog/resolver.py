@@ -142,6 +142,30 @@ def set_override(
         )
 
 
+COMPANY_NOTE = "App de la empresa"
+
+
+def protect_app(conn: sqlite3.Connection, package: str, note: str | None = None) -> None:
+    """'Conservar siempre': ninguna acción, perfil ni propuesta de IA la desinstala, desactiva ni restringe.
+
+    Si no se da nota se conserva la que tuviera, o se pone 'App de la empresa'.
+    """
+    current = conn.execute("SELECT notes FROM catalog_overrides WHERE package = ?", (package,)).fetchone()
+    if note is None:
+        note = (current["notes"] if current else None) or COMPANY_NOTE
+    set_override(conn, package, keep_always=True, notes=note)
+
+
+def unprotect_app(conn: sqlite3.Connection, package: str) -> None:
+    set_override(conn, package, keep_always=False)
+
+
+def protected_packages(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT package, notes, updated_at FROM catalog_overrides WHERE keep_always = 1 ORDER BY package"
+    ).fetchall()
+
+
 def delete_override(conn: sqlite3.Connection, package: str) -> None:
     with conn:
         conn.execute("DELETE FROM catalog_overrides WHERE package = ?", (package,))

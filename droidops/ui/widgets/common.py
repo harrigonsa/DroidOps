@@ -84,12 +84,15 @@ def muted(text: str) -> QLabel:
     return label
 
 
-def button(text: str, *, primary: bool = False, danger: bool = False, tooltip: str | None = None) -> QPushButton:
+def button(text: str, *, primary: bool = False, danger: bool = False, protect: bool = False,
+           tooltip: str | None = None) -> QPushButton:
     btn = QPushButton(text)
     if primary:
         btn.setProperty("primary", True)
     if danger:
         btn.setProperty("danger", True)
+    if protect:
+        btn.setProperty("protect", True)
     if tooltip:
         btn.setToolTip(tooltip)
     return btn

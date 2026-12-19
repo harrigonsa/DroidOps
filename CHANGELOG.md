@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.2.0 — protect company apps and give them priority
+
+### New
+- **🛡 Protect company apps**, now front and center: a green panel in *Device* and *Packages* with a
+  **Protect company apps…** picker (search, mark, save). Protected apps show a shield, can be filtered
+  with **Solo protegidas**, and are **BLOCKED** in every preview — buttons, profiles and Claude's
+  proposals alike (only expert mode can touch them).
+- **Give priority** (*Dar prioridad*), a new reversible action: removes battery optimization (Doze
+  whitelist), allows background work and sets the standby bucket to *active* — the same as
+  *Battery › Unrestricted* in the phone settings. Only what is missing is changed, so *Undo* restores
+  exactly the previous state. Available in Packages, in profiles and to the AI analysis.
+- Package detail: **¿Es una app de la empresa?** panel with **Protect and give priority** and
+  **Remove protection**.
+- Command line: `proteger [PACKAGE…] [--nota] [--quitar]` and `apply --prioritize PACKAGE…`.
+- AI analysis: the export marks company apps (`"empresa": true`) and the prompt asks Claude to give them
+  priority and never remove or restrict them.
+
+### Changed
+- A profile item **Conservar** (keep) now blocks only removing or restricting actions, so the same profile
+  can keep an app and give it priority.
+- The Packages view keeps the selected app after applying actions.
+
 ## v0.1.0 — first public release
 
 First version of DroidOps, by Harrison González Santa (Colombia).

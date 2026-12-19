@@ -65,6 +65,16 @@ class Dialogs:
 
         return PreviewDialog(preview, theme, parent).exec() == QDialog.Accepted
 
+    def protect_apps(self, parent: QWidget | None, choices: list, can_prioritize: bool
+                     ) -> tuple[list[str], list[str], bool] | None:
+        """Selector de apps de la empresa. Devuelve (proteger, desproteger, dar prioridad) o None."""
+        from droidops.ui.widgets.protect import ProtectAppsDialog
+
+        dialog = ProtectAppsDialog(choices, parent, can_prioritize=can_prioritize)
+        if dialog.exec() != QDialog.Accepted:
+            return None
+        return dialog.selection()
+
     def expert(self, parent: QWidget | None) -> ExpertMode | None:
         dialog = ExpertDialog(parent)
         if dialog.exec() != QDialog.Accepted:

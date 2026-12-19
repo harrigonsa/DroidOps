@@ -21,7 +21,10 @@ from droidops.core.guides import guide_html, load_guides
 from droidops.ui import flows, tasks
 from droidops.ui.state import AppState
 from droidops.ui.tasks import DevicesSnapshot, ScanSummary
+from droidops.catalog.resolver import protected_packages
+from droidops.fleet.snapshots import latest_scan_id, package_states
 from droidops.ui.widgets.common import Banner, Card, button, hbox, muted, title
+from droidops.ui.widgets.protect import PRIORITY_HELP, PROTECT_SHORT, PROTECT_TITLE, SHIELD, ProtectCard, protect_text
 
 log = logging.getLogger(__name__)
 
@@ -98,6 +101,18 @@ class DeviceView(QWidget):
         self.card.body.addWidget(self.scan_result)
         layout.addWidget(self.card)
 
+        # Apps de la empresa: protegerlas es el primer paso en cada celular.
+        protect = ProtectCard(PROTECT_TITLE)
+        protect.body.addWidget(protect_text(PROTECT_SHORT))
+        self.protect_status = protect_text("")
+        protect.body.addWidget(self.protect_status)
+        self.protect_button = button(f"{SHIELD} Proteger apps de la empresa...", protect=True,
+                                     tooltip=PRIORITY_HELP.replace("&gt;", ">"))
+        self.protect_button.clicked.connect(lambda: flows.protect_apps(self.state, self))
+        protect.body.addLayout(hbox(self.protect_button))
+        self.protect_card = protect
+        layout.addWidget(protect)
+
         # Guía de conexión
         guide = Card("Cómo activar la Depuración USB")
         self.guides = load_guides()
@@ -117,9 +132,13 @@ class DeviceView(QWidget):
 
         state.devices_changed.connect(self._devices_changed)
         state.device_changed.connect(self._device_changed)
+        state.device_changed.connect(self._update_protected)
+        state.data_changed.connect(lambda what: self._update_protected() if what in ("scan", "catalog", "actions")
+                                   else None)
         state.runner.busy_changed.connect(self._busy)
         self._show_guide()
         self._device_changed()
+        self._update_protected()
 
     # --- conexión -------------------------------------------------------------------------
 
@@ -199,6 +218,22 @@ class DeviceView(QWidget):
         if not device.has_scan:
             self.scan_result.setText("Este equipo aún no tiene escaneos: pulse Escanear. El primero queda "
                                      "como línea base para poder restaurarlo.")
+
+    def _update_protected(self) -> None:
+        protected = [r["package"] for r in protected_packages(self.state.conn)]
+        device = self.state.connected
+        scan_id = latest_scan_id(self.state.conn, device.device_id) if device else None
+        if not protected:
+            text = ("<b>Aún no hay apps protegidas.</b> Escanee el celular y pulse el botón para elegirlas."
+                    if scan_id is None else "<b>Aún no hay apps protegidas.</b> Pulse el botón para elegirlas.")
+        elif scan_id is None:
+            text = f"<b>{SHIELD} {len(protected)} app(s) protegida(s) en este PC.</b>"
+        else:
+            states = package_states(self.state.conn, scan_id)
+            here = [p for p in protected if states.get(p) == "enabled"]
+            text = (f"<b>{SHIELD} {len(protected)} app(s) protegida(s) en este PC; {len(here)} instalada(s) en "
+                    "este celular.</b>")
+        self.protect_status.setText(text)
 
     def _busy(self, busy: bool) -> None:
         for b in (self.scan_full, self.scan_quick):

@@ -172,6 +172,31 @@ class Cli:
 # --- comandos ------------------------------------------------------------------------
 
 
+def cmd_protect(cli: Cli) -> int:
+    """Apps de la empresa: 'conservar siempre' (nada las desinstala, desactiva ni restringe)."""
+    from droidops.catalog.resolver import protect_app, protected_packages, unprotect_app
+    from droidops.core.validation import validate_package
+
+    if not cli.args.paquetes:
+        rows = protected_packages(cli.conn)
+        if not rows:
+            print("No hay apps protegidas. Use: droidops proteger PAQUETE [--nota TEXTO]")
+            return 0
+        print("Apps protegidas (conservar siempre):")
+        for row in rows:
+            print(f"  {row['package']:<45} {row['notes'] or ''}")
+        return 0
+    for pkg in cli.args.paquetes:
+        pkg = validate_package(pkg)
+        if cli.args.quitar:
+            unprotect_app(cli.conn, pkg)
+            print(f"{pkg}: ya no está protegida.")
+        else:
+            protect_app(cli.conn, pkg, cli.args.nota)
+            print(f"{pkg}: protegida. Para darle prioridad: droidops apply --prioritize {pkg}")
+    return 0
+
+
 def cmd_guide(cli: Cli) -> int:
     from droidops.core.guides import guide_text, load_guides
 
@@ -412,7 +437,7 @@ def _requests_from_args(cli: Cli):
         ("uninstall", ActionType.UNINSTALL), ("disable", ActionType.DISABLE),
         ("restore", ActionType.RESTORE), ("enable", ActionType.ENABLE),
         ("restrict_bg", ActionType.RESTRICT_BG), ("allow_bg", ActionType.ALLOW_BG),
-        ("standby", ActionType.STANDBY_RESTRICTED),
+        ("standby", ActionType.STANDBY_RESTRICTED), ("prioritize", ActionType.PRIORITIZE),
     ):
         for pkg in getattr(args, option) or []:
             requests.append(ActionRequest(action, pkg))
@@ -697,6 +722,10 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", metavar="comando")
 
     sub.add_parser("paths", help="carpetas de datos de la aplicación")
+    pr = sub.add_parser("proteger", help="proteger apps de la empresa (conservar siempre); sin paquetes, las lista")
+    pr.add_argument("paquetes", nargs="*", metavar="PAQUETE")
+    pr.add_argument("--nota", help="nota (por defecto conserva la que tenga, o 'App de la empresa')")
+    pr.add_argument("--quitar", action="store_true", help="quitar la protección")
     gu = sub.add_parser("guia", help="cómo activar la Depuración USB, por marca")
     gu.add_argument("marca", nargs="?", choices=["samsung", "xiaomi", "motorola", "oppo", "huawei", "other"],
                     help="marca (sin marca, lista las guías)")
@@ -739,7 +768,8 @@ def build_parser() -> argparse.ArgumentParser:
     for flag, text in (("--uninstall", "desinstalar para el usuario 0"), ("--disable", "desactivar / congelar"),
                        ("--restore", "restaurar desinstaladas"), ("--enable", "reactivar / descongelar"),
                        ("--restrict-bg", "restringir segundo plano"), ("--allow-bg", "permitir segundo plano"),
-                       ("--standby", "bucket de standby restringido")):
+                       ("--standby", "bucket de standby restringido"),
+                       ("--prioritize", "dar prioridad: sin optimización de batería, 2.º plano permitido y standby activo")):
         ap.add_argument(flag, nargs="+", metavar="PAQUETE", help=text)
     ap.add_argument("--setting", nargs="+", metavar="CLAVE=VALOR",
                     help="ajuste global permitido, p. ej. global/window_animation_scale=0.5")
@@ -808,7 +838,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 COMMANDS = {
-    "paths": cmd_paths, "guia": cmd_guide, "db": cmd_db, "status": cmd_status, "adb": cmd_adb, "info": cmd_info,
+    "paths": cmd_paths, "guia": cmd_guide, "proteger": cmd_protect, "db": cmd_db, "status": cmd_status, "adb": cmd_adb, "info": cmd_info,
     "scan": cmd_scan, "catalog": cmd_catalog, "list": cmd_list, "apply": cmd_apply,
     "resume": cmd_resume, "undo": cmd_undo, "history": cmd_history, "audit": cmd_audit,
     "report": cmd_report, "profile": cmd_profile, "battery": cmd_battery, "inventory": cmd_inventory,

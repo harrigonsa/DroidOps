@@ -19,6 +19,7 @@ from PySide6.QtGui import QColor  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from droidops.actions.guardrails import ExpertMode  # noqa: E402
+from droidops.actions.types import ActionType  # noqa: E402
 from droidops.adb.fake import FakeAdb  # noqa: E402
 from droidops.db import open_database  # noqa: E402
 from droidops.ui import tasks  # noqa: E402
@@ -50,6 +51,12 @@ class FakeUi(Dialogs):
         self.save_path = None
         self.open_path = None
         self.expert_mode = None
+        self.protect_answer = None
+        self.protect_choices = []
+
+    def protect_apps(self, parent, choices, can_prioritize):
+        self.protect_choices.append((choices, can_prioritize))
+        return self.protect_answer
 
     def info(self, parent, title, text):
         self.messages.append(("info", title, text))
@@ -569,3 +576,64 @@ def test_ai_import_rejects_garbage(env):
     panel.answer.setPlainText("no hay json aquí")
     assert panel.import_text() is None
     assert "No encontré un perfil JSON" in env["ui"].last("error")
+
+
+# --- proteger apps de la empresa ---------------------------------------------------------------
+
+def test_protect_company_app_from_device_view_gives_priority_and_blocks_removal(env):
+    state, window, ui, dev = env["state"], env["window"], env["ui"], env["dev"]
+    connect(env)
+    scan(env)
+    device_view, packages = window.views["dispositivo"], window.views["paquetes"]
+    assert "Aún no hay apps protegidas" in device_view.protect_status.text()
+    assert packages.protect_banner.isVisibleTo(packages) and packages.protect_button.text().startswith("🛡")
+
+    ui.protect_answer = (["com.whatsapp"], [], True)
+    device_view.protect_button.click()
+    wait_idle(state)
+    choices, can_prioritize = ui.protect_choices[-1]
+    assert can_prioritize and any(c.package == "com.whatsapp" and not c.is_system for c in choices)
+    preview = ui.previews[-1]
+    assert [(i.action.value, i.target, i.status) for i in preview.plan.items] == \
+        [("prioritize", "com.whatsapp", "aplicar")]
+    assert dev.idle_whitelist["com.whatsapp"] == "user"
+    assert "1 app(s) protegida(s)" in device_view.protect_status.text()
+
+    names = {r.package: packages.model.data(packages.model.index(i, 2)) for i, r in enumerate(packages.model.rows)}
+    assert names["com.whatsapp"].startswith("🛡")
+    packages.only_protected.setChecked(True)
+    assert packages.proxy.visible_packages() == {"com.whatsapp"}
+
+    check(packages, "com.whatsapp")
+    packages.apply(ActionType.UNINSTALL)
+    wait_idle(state)
+    assert ui.previews[-1].plan.items[0].status == "bloqueada"
+    assert dev.packages["com.whatsapp"].installed
+
+
+def test_protect_and_unprotect_from_package_detail(env):
+    state, window, ui, dev = env["state"], env["window"], env["ui"], env["dev"]
+    connect(env)
+    scan(env)
+    packages = window.views["paquetes"]
+    packages.search.setText("com.whatsapp")
+    packages.table.setCurrentIndex(packages.proxy.index(0, 1))
+    assert not packages.unprotect_one.isVisibleTo(packages)
+    packages.protect_one.click()
+    wait_idle(state)
+    assert ui.previews[-1].plan.items[0].action == ActionType.PRIORITIZE
+    assert "Protegida" in packages.protect_state.text() and packages.unprotect_one.isVisibleTo(packages)
+    packages.unprotect_one.click()
+    assert "Protegida" not in packages.protect_state.text()
+
+
+def test_protect_without_phone_only_saves_protection(env):
+    ui, window = env["ui"], env["window"]
+    from droidops.catalog.resolver import protect_app
+
+    protect_app(env["conn"], "com.miempresa.ventas")
+    ui.protect_answer = (["com.miempresa.ventas"], [], False)
+    window.views["dispositivo"].protect_button.click()
+    choices, can_prioritize = ui.protect_choices[-1]
+    assert not can_prioritize and [c.package for c in choices] == ["com.miempresa.ventas"]
+    assert "Protegidas (1)" in ui.last("info") and "Dar prioridad" in ui.last("info")

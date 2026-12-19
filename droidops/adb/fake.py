@@ -18,7 +18,7 @@ _BUCKET_CODES = {name: code for code, name in STANDBY_BUCKETS.items()}
 _MUTATING = {
     ("pm", "uninstall"), ("pm", "disable-user"), ("pm", "enable"), ("pm", "disable"),
     ("cmd", "package"), ("cmd", "appops"), ("am", "set-standby-bucket"),
-    ("settings", "put"), ("settings", "delete"),
+    ("settings", "put"), ("settings", "delete"), ("dumpsys", "deviceidle"),
 }
 
 DEFAULT_RESPONSES = {
@@ -64,6 +64,7 @@ class FakeDevice:
     settings: dict[tuple[str, str], str] = field(default_factory=dict)
     appops: dict[tuple[str, str], str] = field(default_factory=dict)
     buckets: dict[str, int] = field(default_factory=dict)
+    idle_whitelist: dict[str, str] = field(default_factory=dict)   # paquete -> user/system
     roles: dict[str, list[str]] = field(default_factory=dict)
     home: str | None = None
     responses: dict[str, str] = field(default_factory=dict)
@@ -172,6 +173,8 @@ class FakeAdb:
             return len(cmd) > 2 and cmd[2] in ("get", "query-op")
         if cmd[0] == "cmd" and cmd[1] == "package":
             return len(cmd) > 2 and cmd[2] != "install-existing"
+        if cmd[0] == "dumpsys" and cmd[1] == "deviceidle":
+            return len(cmd) < 4
         return False
 
     def _h_getprop(self, dev, args, cmd):
@@ -250,6 +253,22 @@ class FakeAdb:
                 f"    firstInstallTime={pkg.first_install}\n    lastUpdateTime={pkg.last_update}\n"
                 f"    installerPackageName={pkg.installer or 'null'}\n",
             )
+        if len(cmd) >= 3 and cmd[1:3] == ["deviceidle", "whitelist"]:
+            if len(cmd) == 3:
+                return _ok(args, "".join(
+                    f"{kind},{name},{dev.packages[name].uid if name in dev.packages else 1000}\n"
+                    for name, kind in sorted(dev.idle_whitelist.items())))
+            op, name = cmd[3][0], cmd[3][1:]
+            pkg = dev.packages.get(name)
+            if op == "+":
+                if pkg is None or not pkg.installed:
+                    return _ok(args, f"Package not found: {name}\n")
+                dev.idle_whitelist.setdefault(name, "user")
+                return _ok(args, f"Added: {name}\n")
+            if op == "-":
+                if dev.idle_whitelist.get(name) == "user":
+                    del dev.idle_whitelist[name]
+                return _ok(args, f"Removed: {name}\n")
         return None
 
     def _h_settings(self, dev, args, cmd):

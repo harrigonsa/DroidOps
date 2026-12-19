@@ -30,6 +30,8 @@ AI_ACTIONS = {
     "disable": "desactivar o congelar (reversible con Reactivar)",
     "restrict_bg": "impedir que corra en segundo plano (la app sigue abriendo)",
     "keep": "conservar: no se toca (para dejar constancia de una app importante)",
+    "prioritize": "dar prioridad: sin optimización de batería, segundo plano permitido y standby activo "
+                  "(para apps de trabajo que deben funcionar siempre y recibir notificaciones)",
     "setting": "ajuste global; solo las claves permitidas, con su valor",
 }
 
@@ -41,7 +43,9 @@ Tu tarea:
 3. Al final, entrega UN SOLO bloque ```json``` con un perfil de DroidOps.
 
 Reglas obligatorias:
-- No incluyas apps con "protegida": true, ni apps con riesgo "Inseguro" o "Experto".
+- Las apps con "empresa": true son de la empresa: nunca las quites ni las restrinjas; propón "prioritize" para ellas si están activas.
+- Con apps "protegida": true solo puedes usar "prioritize" o "keep". No quites ni restrinjas apps con riesgo "Inseguro" o "Experto".
+- Usa "prioritize" solo con pocas apps de trabajo que deban funcionar siempre (las de la empresa, mensajería o correo corporativo, MDM); no con juegos, redes sociales ni apps que sobran.
 - Usa "uninstall" solo con riesgo "Recomendado" o "Avanzado"; si dudas, usa "disable" o "restrict_bg".
 - No toques el teclado, la pantalla de inicio, la app de SMS ni la de teléfono que el equipo esté usando.
 - Incluye solo apps que aparezcan en el archivo y que hoy estén "activa" (no las ya desinstaladas).
@@ -123,6 +127,7 @@ def export_for_ai(conn: sqlite3.Connection, device_id: int) -> dict:
             "lista": entry.list,
             "descripcion": (entry.description or "")[:300] or None,
             "protegida": protected,
+            "empresa": entry.keep_always,
         }
         if not row["is_system"]:
             app["instalador"] = row["installer"]
@@ -150,6 +155,7 @@ def export_for_ai(conn: sqlite3.Connection, device_id: int) -> dict:
             "apps": len(apps),
             "activas": sum(a["estado"] == "activa" for a in apps),
             "protegidas": sum(a["protegida"] for a in apps),
+            "de_la_empresa": sum(a["empresa"] for a in apps),
         },
         "hallazgos_seguridad": [
             {"severidad": f["severity_es"], "detalle": f["detail"], "recomendacion": f["recommendation"]}

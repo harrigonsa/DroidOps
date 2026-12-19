@@ -18,12 +18,12 @@ FORMAT = "droidops-perfil"
 FORMAT_VERSION = 1
 PROFILE_ACTIONS = {
     ActionType.UNINSTALL, ActionType.DISABLE, ActionType.RESTRICT_BG,
-    ActionType.STANDBY_RESTRICTED, ActionType.KEEP, ActionType.SETTING,
+    ActionType.STANDBY_RESTRICTED, ActionType.KEEP, ActionType.SETTING, ActionType.PRIORITIZE,
 }
-# Orden de aplicación: primero restringir, luego desactivar, luego desinstalar, al final ajustes.
+# Orden de aplicación: conservar y dar prioridad primero, luego restringir, desactivar, desinstalar y ajustes.
 _ORDER = {
-    ActionType.KEEP: 0, ActionType.RESTRICT_BG: 1, ActionType.STANDBY_RESTRICTED: 2,
-    ActionType.DISABLE: 3, ActionType.UNINSTALL: 4, ActionType.SETTING: 5,
+    ActionType.KEEP: 0, ActionType.PRIORITIZE: 1, ActionType.RESTRICT_BG: 2, ActionType.STANDBY_RESTRICTED: 3,
+    ActionType.DISABLE: 4, ActionType.UNINSTALL: 5, ActionType.SETTING: 6,
 }
 
 

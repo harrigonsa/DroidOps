@@ -33,6 +33,7 @@ from droidops.ui import flows
 from droidops.ui.state import AppState
 from droidops.ui.theme import risk_colors
 from droidops.ui.widgets.common import Banner, Card, button, muted, state_es, title
+from droidops.ui.widgets.protect import PRIORITY_HELP, PROTECT_SHORT, PROTECT_TITLE, SHIELD, ProtectCard, protect_text
 
 NO_CATALOG = "__sin__"
 COLUMNS = ["", "Paquete", "Nombre", "Estado", "Tipo", "Lista", "Riesgo", "Instalador", "Versión"]
@@ -91,13 +92,17 @@ class PackagesModel(QAbstractTableModel):
         if role == Qt.CheckStateRole and col == 0:
             return Qt.Checked if row.package in self.checked else Qt.Unchecked
         if role == Qt.DisplayRole:
+            name = f"{SHIELD} {row.name or 'App de la empresa'}" if row.entry.keep_always else row.name
             return {
-                1: row.package, 2: row.name, 3: state_es(row.state), 4: "Sistema" if row.is_system else "Usuario",
+                1: row.package, 2: name, 3: state_es(row.state), 4: "Sistema" if row.is_system else "Usuario",
                 5: row.entry.list or "-", 6: row.entry.risk_es if row.entry.in_catalog or row.entry.removal else "-",
                 7: installer_label(row.installer) if not row.is_system else "", 8: row.version or "",
             }.get(col)
         if role == Qt.ToolTipRole and col in (1, 2):
-            return (row.entry.description or "")[:600]
+            text = (row.entry.description or "")[:600]
+            if row.entry.keep_always:
+                text = f"{SHIELD} Protegida (app de la empresa): DroidOps no la toca.\n{text}".strip()
+            return text
         if col == 6 and role in (Qt.BackgroundRole, Qt.ForegroundRole):
             pair = risk_colors(self.state.theme, row.entry.removal)
             if pair:
@@ -135,6 +140,7 @@ class PackagesFilter(QSortFilterProxyModel):
         self.state_filter: str | None = None
         self.kind_filter: str | None = None   # sistema / usuario
         self.only_checked = False
+        self.only_protected = False
         self.setSortCaseSensitivity(Qt.CaseInsensitive)
 
 
@@ -143,6 +149,8 @@ class PackagesFilter(QSortFilterProxyModel):
         row = model.rows[source_row]
         entry = row.entry
         if self.only_checked and row.package not in model.checked:
+            return False
+        if self.only_protected and not entry.keep_always:
             return False
         if self.list_filter:
             if self.list_filter == NO_CATALOG:
@@ -184,6 +192,17 @@ class PackagesView(QWidget):
         self.info = Banner("", "info")
         layout.addWidget(self.info)
 
+        # Proteger apps de la empresa: a la vista, porque es lo primero que hay que hacer en cada celular.
+        protect = ProtectCard()
+        row_protect = QHBoxLayout()
+        row_protect.addWidget(protect_text(PROTECT_SHORT), 1)
+        self.protect_button = button(f"{SHIELD} Proteger apps de la empresa...", protect=True)
+        self.protect_button.clicked.connect(lambda: flows.protect_apps(self.state, self))
+        row_protect.addWidget(self.protect_button, 0, Qt.AlignVCenter)
+        protect.body.addLayout(row_protect)
+        self.protect_banner = protect
+        layout.addWidget(protect)
+
         # Filtros
         filters = QHBoxLayout()
         self.search = QLineEdit()
@@ -200,8 +219,10 @@ class PackagesView(QWidget):
         self.kind_combo = self._combo([("Sistema y usuario", None), ("Solo sistema", "sistema"),
                                        ("Solo usuario", "usuario")])
         self.only_checked = QCheckBox("Solo marcadas")
+        self.only_protected = QCheckBox(f"{SHIELD} Solo protegidas")
         filters.addWidget(self.search, 2)
-        for widget in (self.list_combo, self.risk_combo, self.state_combo, self.kind_combo, self.only_checked):
+        for widget in (self.list_combo, self.risk_combo, self.state_combo, self.kind_combo, self.only_checked,
+                       self.only_protected):
             filters.addWidget(widget)
         layout.addLayout(filters)
 
@@ -245,7 +266,19 @@ class PackagesView(QWidget):
         actions.addWidget(clear)
         actions.addWidget(self.counter)
         actions.addStretch(1)
+        layout.addLayout(actions)
+        actions = QHBoxLayout()            # segunda fila: las acciones sobre las apps marcadas
         self.action_buttons = []
+        self.protect_selected = button(f"{SHIELD} Proteger y dar prioridad", protect=True,
+                                       tooltip="Protege las apps marcadas (o la seleccionada) y, con el celular "
+                                               "conectado, les da prioridad. " + PRIORITY_HELP)
+        self.protect_selected.clicked.connect(self.protect_and_prioritize)
+        actions.addWidget(self.protect_selected)
+        prioritize = button("Dar prioridad", tooltip=PRIORITY_HELP.replace("&gt;", ">"))
+        prioritize.clicked.connect(lambda: self.apply(ActionType.PRIORITIZE))
+        actions.addWidget(prioritize)
+        self.action_buttons.append(prioritize)
+        actions.addStretch(1)
         for text, action, kwargs in (
             ("Desinstalar", ActionType.UNINSTALL, {"danger": True}),
             ("Desactivar", ActionType.DISABLE, {}),
@@ -263,6 +296,7 @@ class PackagesView(QWidget):
         for combo in (self.list_combo, self.risk_combo, self.state_combo, self.kind_combo):
             combo.currentIndexChanged.connect(self._filters_changed)
         self.only_checked.toggled.connect(self._filters_changed)
+        self.only_protected.toggled.connect(self._filters_changed)
         self.model.dataChanged.connect(lambda *_: self._update_counter())
         state.device_changed.connect(self.reload)
         state.data_changed.connect(self._data_changed)
@@ -282,8 +316,24 @@ class PackagesView(QWidget):
         layout.setContentsMargins(8, 0, 0, 0)
         self.detail = QTextBrowser()
         self.detail.setOpenExternalLinks(True)
+
+        # Proteger esta app (lo más usado, arriba y en verde)
+        guard = ProtectCard(f"{SHIELD} ¿Es una app de la empresa?")
+        self.protect_state = protect_text("")
+        guard.body.addWidget(self.protect_state)
+        self.protect_one = button(f"{SHIELD} Proteger y dar prioridad", protect=True)
+        self.protect_one.clicked.connect(self._protect_current)
+        self.unprotect_one = button("Quitar protección")
+        self.unprotect_one.clicked.connect(self._unprotect_current)
+        guard_row = QHBoxLayout()
+        guard_row.addWidget(self.protect_one)
+        guard_row.addWidget(self.unprotect_one)
+        guard_row.addStretch(1)
+        guard.body.addLayout(guard_row)
+        self.protect_card = guard
+        layout.addWidget(guard, 0)
         layout.addWidget(self.detail, 3)
-        card = Card("Ajuste local del catálogo")
+        card = Card("Ajustes avanzados de esta app")
         form = QFormLayout()
         self.override_desc = QPlainTextEdit()
         self.override_desc.setPlaceholderText("Descripción en español (opcional)")
@@ -292,7 +342,7 @@ class PackagesView(QWidget):
         self.override_risk.addItem("Riesgo del catálogo", "")
         for key, label in RISK_LABELS_ES.items():
             self.override_risk.addItem(label, key)
-        self.override_keep = QCheckBox("Conservar siempre (solo modo experto puede tocarla)")
+        self.override_keep = QCheckBox(f"{SHIELD} Conservar siempre (protegida: solo el modo experto puede tocarla)")
         self.override_notes = QLineEdit()
         self.override_notes.setPlaceholderText("Notas de la oficina")
         form.addRow(self.override_desc)
@@ -327,6 +377,20 @@ class PackagesView(QWidget):
             self.reload()
 
     def reload(self) -> None:
+        current = self.current_row()
+        self._load()
+        if current is not None:
+            self._select(current.package)
+        self._show_detail()
+
+    def _select(self, package: str) -> None:
+        for r in range(self.proxy.rowCount()):
+            index = self.proxy.index(r, 1)
+            if index.data() == package:
+                self.table.setCurrentIndex(index)
+                return
+
+    def _load(self) -> None:
         device_id = self.device_id()
         self.scan_id = latest_scan_id(self.state.conn, device_id) if device_id else None
         if self.scan_id is None:
@@ -359,6 +423,7 @@ class PackagesView(QWidget):
         self.proxy.state_filter = self.state_combo.currentData()
         self.proxy.kind_filter = self.kind_combo.currentData()
         self.proxy.only_checked = self.only_checked.isChecked()
+        self.proxy.only_protected = self.only_protected.isChecked()
         self.proxy.invalidate()
         self._update_counter()
 
@@ -375,9 +440,20 @@ class PackagesView(QWidget):
     def _show_detail(self, *_) -> None:
         row = self.current_row()
         self.override_card.setEnabled(row is not None)
+        self.protect_card.setEnabled(row is not None)
         if row is None:
             self.detail.setHtml("<p>Seleccione una app para ver su descripción y dependencias.</p>")
+            self.protect_state.setText("Seleccione una app en la tabla. Si es de la empresa, protéjala aquí.")
+            self.unprotect_one.setVisible(False)
             return
+        protected = row.entry.keep_always
+        self.protect_state.setText(
+            f"<b>{SHIELD} Protegida.</b> DroidOps no la desinstala, desactiva ni restringe. Pulse "
+            "<b>Proteger y dar prioridad</b> de nuevo si Android la vuelve a limitar."
+            if protected else
+            "Si la usa la empresa, protéjala: DroidOps no la tocará y, con el celular conectado, le dará "
+            "prioridad para que funcione sin restricciones de batería ni de segundo plano.")
+        self.unprotect_one.setVisible(protected)
         e = row.entry
         esc = html.escape
         parts = [f"<h3>{esc(row.name or row.package)}</h3>", f"<p><code>{esc(row.package)}</code></p>",
@@ -392,7 +468,8 @@ class PackagesView(QWidget):
         else:
             parts.append("<p><b>No está en el catálogo.</b> Si no sabe qué hace, no la toque.</p>")
         if e.keep_always:
-            parts.append("<p><b>Marcada como 'conservar siempre'.</b></p>")
+            parts.append(f"<p><b>{SHIELD} Protegida (conservar siempre).</b> Ninguna acción, perfil ni "
+                         "propuesta de IA la toca sin el modo experto.</p>")
         if e.description:
             source = {"empresa": "Descripción de su empresa", "droidops": "Descripción en español de DroidOps",
                       "catálogo": "Descripción del catálogo UAD-ng"}.get(e.description_source, "")
@@ -427,6 +504,36 @@ class PackagesView(QWidget):
                      keep_always=self.override_keep.isChecked(), notes=self.override_notes.text().strip())
         self._reload_keeping(row.package)
 
+    def _protect_current(self) -> None:
+        row = self.current_row()
+        if row is None:
+            return
+        self._protect([row.package])
+        self._reload_keeping(row.package)
+
+    def _unprotect_current(self) -> None:
+        row = self.current_row()
+        if row is None:
+            return
+        flows.apply_protection(self.state, self, [], [row.package], False)
+        self._reload_keeping(row.package)
+
+    def protect_and_prioritize(self) -> None:
+        packages = self.selected_packages()
+        if not packages:
+            self.state.ui.info(self, PROTECT_TITLE, "Marque o seleccione en la tabla las apps de la empresa, o use "
+                                                    "el botón 'Proteger apps de la empresa...' para buscarlas.")
+            return
+        self._protect(packages)
+
+    def _protect(self, packages: list[str]) -> None:
+        connected = self.state.connected is not None and self.device_id() == self.state.device_id
+        installed = {r.package for r in self.model.rows if r.state == "enabled"}
+        to_prioritize = [p for p in packages if p in installed]
+        flows.apply_protection(self.state, self, packages, [], False, quiet=bool(connected and to_prioritize))
+        if connected and to_prioritize:
+            flows.run_actions(self.state, self, [ActionRequest(ActionType.PRIORITIZE, p) for p in to_prioritize])
+
     def _remove_override(self) -> None:
         row = self.current_row()
         if row is None:
@@ -435,12 +542,9 @@ class PackagesView(QWidget):
         self._reload_keeping(row.package)
 
     def _reload_keeping(self, package: str) -> None:
-        self.reload()
-        for r in range(self.proxy.rowCount()):
-            index = self.proxy.index(r, 1)
-            if index.data() == package:
-                self.table.setCurrentIndex(index)
-                break
+        self._load()
+        self._select(package)
+        self._show_detail()
 
     # --- acciones -----------------------------------------------------------------------------
 
