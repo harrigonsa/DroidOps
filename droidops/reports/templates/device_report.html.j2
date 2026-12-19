@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reporte {{ d.serial }} - DroidOps</title>
+{#- Estilos simples a propósito: los mismos se usan para el PDF (QTextDocument entiende un subconjunto de CSS). #}
+<style>
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; color: #1c1f24; background: #ffffff; }
+{% if not for_pdf %}body { max-width: 1050px; margin: 24px auto; padding: 0 16px; }{% endif %}
+h1 { font-size: 18pt; margin: 0 0 2px 0; color: #173a7a; }
+h2 { font-size: 13pt; color: #173a7a; margin: 18px 0 6px 0; border-bottom: 1px solid #cfd4dc; }
+h3 { font-size: 11pt; margin: 12px 0 4px 0; }
+p { margin: 2px 0 6px 0; }
+.muted { color: #5d6470; }
+table { border-collapse: collapse; width: 100%; margin: 4px 0 8px 0; }
+th { background-color: #e4e7ec; text-align: left; padding: 4px 6px; border: 1px solid #cfd4dc; font-weight: bold; }
+td { padding: 4px 6px; border: 1px solid #cfd4dc; vertical-align: top; }
+td.key { background-color: #f6f7f9; width: 24%; font-weight: bold; }
+td.num { text-align: right; }
+.sev-alta { background-color: #f9dcdc; color: #7a1616; font-weight: bold; }
+.sev-media { background-color: #fbefc7; color: #5c4300; font-weight: bold; }
+.sev-baja { background-color: #dde8fb; color: #173a7a; }
+.sev-info { background-color: #dcf3e4; color: #14532d; }
+.ok { background-color: #dcf3e4; color: #14532d; }
+.bad { background-color: #f9dcdc; color: #7a1616; font-weight: bold; }
+.pending { background-color: #fbefc7; color: #5c4300; }
+.kpi td { text-align: center; border: 1px solid #cfd4dc; background-color: #f6f7f9; }
+.kpi .value { font-size: 15pt; font-weight: bold; color: #173a7a; }
+.footer { margin-top: 18px; font-size: 8pt; color: #5d6470; }
+</style>
+</head>
+<body>
+<h1>Reporte del equipo {{ d.manufacturer or "" }} {{ d.model or "" }}</h1>
+<p class="muted">Serie {{ d.serial }} · generado el {{ r.generated_at }} por {{ r.generated_by }} con DroidOps {{ r.version }}</p>
+
+<table class="kpi" width="100%" cellspacing="0">
+<tr>
+<td><div class="value">{{ d.status_es }}</div><div class="muted">Estado</div></td>
+<td><div class="value">{{ r.high_findings }}</div><div class="muted">Hallazgos altos</div></td>
+<td><div class="value">{{ applied }}</div><div class="muted">Acciones vigentes</div></td>
+<td><div class="value">{% if r.storage_gain_mb is not none %}{{ "%+d"|format(r.storage_gain_mb) }} MB{% else %}-{% endif %}</div><div class="muted">Espacio libre (antes → ahora)</div></td>
+</tr>
+</table>
+
+<h2>Ficha</h2>
+<table width="100%" cellspacing="0">
+<tr><td class="key">Marca / modelo</td><td>{{ d.manufacturer or "-" }} {{ d.model or "" }}</td><td class="key">Responsable</td><td>{{ d.owner_name or "-" }}</td></tr>
+<tr><td class="key">Serie</td><td>{{ d.serial }}</td><td class="key">Área</td><td>{{ d.area or "-" }}</td></tr>
+<tr><td class="key">Android</td><td>{{ d.android_release or "-" }} (SDK {{ d.sdk or "-" }})</td><td class="key">Etiqueta de activo</td><td>{{ d.asset_tag or "-" }}</td></tr>
+<tr><td class="key">Capa del fabricante</td><td>{{ d.rom_display or "-" }}</td><td class="key">Primera vez visto</td><td>{{ d.first_seen }}</td></tr>
+<tr><td class="key">Parche de seguridad</td><td>{{ d.security_patch or "desconocido" }}{% if r.patch_months is not none %} ({{ r.patch_months }} meses){% endif %}</td><td class="key">Última vez visto</td><td>{{ d.last_seen }}</td></tr>
+{% if d.notes %}<tr><td class="key">Notas</td><td colspan="3">{{ d.notes }}</td></tr>{% endif %}
+</table>
+
+<h2>Antes y después</h2>
+{% if not r.baseline %}
+<p class="muted">El equipo no tiene escaneos.</p>
+{% else %}
+<table width="100%" cellspacing="0">
+<tr><th></th><th>Primer escaneo (#{{ r.baseline.scan_id }})</th><th>Último escaneo{% if r.latest %} (#{{ r.latest.scan_id }}){% endif %}</th></tr>
+{% set last = r.latest or r.baseline %}
+<tr><td class="key">Fecha</td><td>{{ r.baseline.when }}</td><td>{{ last.when }}</td></tr>
+<tr><td class="key">Apps activas</td><td class="num">{{ r.baseline.counts.get("enabled", 0) }}</td><td class="num">{{ last.counts.get("enabled", 0) }}</td></tr>
+<tr><td class="key">Desactivadas</td><td class="num">{{ r.baseline.counts.get("disabled", 0) }}</td><td class="num">{{ last.counts.get("disabled", 0) }}</td></tr>
+<tr><td class="key">Desinstaladas (usuario 0)</td><td class="num">{{ r.baseline.counts.get("uninstalled_user0", 0) }}</td><td class="num">{{ last.counts.get("uninstalled_user0", 0) }}</td></tr>
+<tr><td class="key">Espacio libre</td><td class="num">{{ r.baseline.storage_free_mb if r.baseline.storage_free_mb is not none else "-" }} MB</td><td class="num">{{ last.storage_free_mb if last.storage_free_mb is not none else "-" }} MB</td></tr>
+<tr><td class="key">Batería</td><td>{{ r.baseline.battery_level if r.baseline.battery_level is not none else "-" }}% · {{ r.baseline.battery_health or "-" }}</td><td>{{ last.battery_level if last.battery_level is not none else "-" }}% · {{ last.battery_health or "-" }}</td></tr>
+</table>
+{% if r.changed %}
+<h3>Apps que cambiaron de estado ({{ r.changed|length }})</h3>
+<table width="100%" cellspacing="0">
+<tr><th>Paquete</th><th>Nombre</th><th>Antes</th><th>Ahora</th></tr>
+{% for c in r.changed %}<tr><td>{{ c.package }}</td><td>{{ c.name }}</td><td>{{ c.before }}</td><td>{{ c.after }}</td></tr>
+{% endfor %}
+</table>
+{% elif r.latest %}<p class="muted">Ninguna app cambió de estado entre el primer y el último escaneo.</p>{% endif %}
+{% endif %}
+
+<h2>Acciones aplicadas</h2>
+{% if not r.sessions %}<p class="muted">Sin sesiones.</p>{% endif %}
+{% for s in r.sessions %}
+<h3>Sesión {{ s.id }} · {{ s.status_es }} · {{ s.started }}{% if s.profile %} · perfil {{ s.profile }}{% endif %} · {{ s.windows_user or "" }}</h3>
+{% if s.actions %}
+<table width="100%" cellspacing="0">
+<tr><th>Acción</th><th>Destino</th><th>Antes</th><th>Después</th><th>Resultado</th><th>Fecha</th></tr>
+{% for a in s.actions %}<tr><td>{{ a.action_es }}</td><td>{{ a.target }}</td><td>{{ a.before_es }}</td><td>{{ a.after_es }}</td><td class="{{ 'ok' if a.result == 'Correcta' else ('pending' if a.result == 'Deshecha' else 'bad') }}">{{ a.result }}</td><td>{{ a.when }}</td></tr>
+{% endfor %}
+</table>
+{% else %}<p class="muted">Sin acciones registradas.</p>{% endif %}
+{% endfor %}
+
+<h2>Hallazgos de seguridad</h2>
+{% if not r.findings %}<p class="muted">Sin auditoría.</p>{% else %}
+<p class="muted">Última auditoría: {{ r.findings_when }}</p>
+<table width="100%" cellspacing="0">
+<tr><th>Severidad</th><th>Hallazgo</th><th>Recomendación</th></tr>
+{% for f in r.findings %}<tr><td class="sev-{{ f.severity }}">{{ f.severity_es }}</td><td>{{ f.detail }}</td><td>{{ f.recommendation }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+
+<h2>Lista de pruebas</h2>
+{% if not r.checklist %}<p class="muted">Sin sesiones: no hay lista de pruebas.</p>{% else %}
+<p class="muted">Sesión {{ r.checklist_session }}</p>
+<table width="100%" cellspacing="0">
+<tr><th>Prueba</th><th>Resultado</th><th>Nota</th></tr>
+{% for c in r.checklist %}<tr><td>{{ c.label }}</td><td class="{{ 'pending' if c.ok is none else ('ok' if c.ok else 'bad') }}">{{ c.result }}</td><td>{{ c.note }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+
+<p class="footer">DroidOps {{ r.version }} · {{ credit }}. {{ copyright }}.<br>Todas las acciones son reversibles desde el historial de DroidOps.
+Catálogo de paquetes: listas de Universal Android Debloater Next Generation (GPL-3.0).</p>
+</body>
+</html>

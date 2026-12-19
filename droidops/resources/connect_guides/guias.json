@@ -1,0 +1,283 @@
+{
+  "_formato": "Guías para activar la Depuración USB, por marca ('marca' = brand_family del equipo). Cada paso tiene 'texto' y, si ayuda, 'pantalla': una captura en texto de lo que se ve en el celular (los nombres exactos cambian un poco entre versiones). 'problemas' lista síntomas y soluciones de esa marca; 'comunes' vale para todas.",
+  "version": 2,
+  "comunes": {
+    "problemas": [
+      {
+        "sintoma": "El celular no muestra el aviso '¿Permitir depuración USB?'.",
+        "solucion": "Desbloquee la pantalla y mírela al conectar. Si no aparece: Opciones de desarrollador > 'Revocar autorizaciones de depuración USB', desconecte y vuelva a conectar. Pruebe otro cable u otro puerto USB del PC."
+      },
+      {
+        "sintoma": "DroidOps dice 'no autorizado'.",
+        "solucion": "El aviso apareció y no se aceptó, o se aceptó en otro PC. Acéptelo marcando 'Permitir siempre desde este equipo'."
+      },
+      {
+        "sintoma": "DroidOps dice 'sin conexión' (offline).",
+        "solucion": "Desconecte el cable, en DroidOps vaya a Ajustes > adb > 'Reiniciar adb' y vuelva a conectar."
+      },
+      {
+        "sintoma": "Windows no muestra nada al conectar (ni carga de archivos).",
+        "solucion": "El cable puede ser solo de carga: use el original o uno de datos. En la notificación USB del celular elija 'Transferencia de archivos'."
+      },
+      {
+        "sintoma": "Windows ve el celular pero DroidOps no.",
+        "solucion": "Falta el driver USB del fabricante (típico en Samsung) o la Depuración USB está apagada. DroidOps lo detecta y lo dice en la vista Dispositivo."
+      }
+    ],
+    "al_terminar": [
+      "Desactive 'Depuración USB' (o todas las Opciones de desarrollador con el interruptor de arriba).",
+      "Si desactivó el Bloqueador automático (Samsung) para trabajar, vuelva a activarlo."
+    ]
+  },
+  "guias": [
+    {
+      "marca": "samsung",
+      "titulo": "Samsung (One UI)",
+      "probado_en": "One UI 4 a 6 (Android 12 a 14)",
+      "pasos": [
+        {
+          "texto": "Abra Ajustes > Acerca del teléfono > Información de software.",
+          "pantalla": [
+            "┌─ Información de software ─────────┐",
+            "│ Versión de One UI          6.1    │",
+            "│ Versión de Android         14     │",
+            "│ Número de compilación             │",
+            "│   UP1A.231005.007  < tocar 7 veces│",
+            "└───────────────────────────────────┘"
+          ]
+        },
+        {
+          "texto": "Toque 7 veces 'Número de compilación'. Pide el PIN o patrón del celular; al terminar avisa que el modo de desarrollador está activado.",
+          "pantalla": [
+            "┌───────────────────────────────────┐",
+            "│  Se activó el modo desarrollador. │",
+            "└───────────────────────────────────┘"
+          ]
+        },
+        {
+          "texto": "Vuelva a Ajustes: al final de la lista aparece 'Opciones de desarrollador'. Entre y active 'Depuración USB'; confirme con Aceptar.",
+          "pantalla": [
+            "┌─ Opciones de desarrollador ──[ON]─┐",
+            "│ DEPURACIÓN                        │",
+            "│ Depuración USB              [ON]  │",
+            "│ Revocar autorizaciones de         │",
+            "│ depuración USB                    │",
+            "└───────────────────────────────────┘"
+          ]
+        },
+        {
+          "texto": "Conecte el cable al PC, desbloquee el celular y acepte el aviso marcando 'Permitir siempre desde este equipo'.",
+          "pantalla": [
+            "┌─ ¿Permitir depuración USB? ───────┐",
+            "│ Huella digital de la clave RSA:   │",
+            "│ 3A:91:C4:...                      │",
+            "│ [x] Permitir siempre desde este   │",
+            "│     equipo                        │",
+            "│          Cancelar     Permitir    │",
+            "└───────────────────────────────────┘"
+          ]
+        },
+        {
+          "texto": "En un PC nuevo casi siempre falta el driver USB de Samsung: instálelo (enlace abajo), reinicie adb en Ajustes de DroidOps y vuelva a conectar."
+        }
+      ],
+      "problemas": [
+        {
+          "sintoma": "One UI 6 o superior: conecta pero no deja ejecutar comandos.",
+          "solucion": "Ajustes > Seguridad y privacidad > Bloqueador automático: desactívelo mientras usa DroidOps (bloquea comandos por cable USB). Actívelo al terminar."
+        },
+        {
+          "sintoma": "No aparece 'Opciones de desarrollador' o está bloqueado.",
+          "solucion": "Equipos administrados por la empresa (Knox, MDM) pueden prohibirlo: pida a quien administra los celulares que lo permita."
+        }
+      ],
+      "enlace": {
+        "texto": "Driver USB de Samsung para Windows",
+        "url": "https://developer.samsung.com/android-usb-driver"
+      }
+    },
+    {
+      "marca": "xiaomi",
+      "titulo": "Xiaomi / Redmi / POCO (MIUI / HyperOS)",
+      "probado_en": "MIUI 12 a 14 y HyperOS 1 (Android 11 a 14); verificado con un Redmi 2201117TL",
+      "pasos": [
+        {
+          "texto": "Abra Ajustes > Sobre el teléfono y toque 7 veces 'Versión de MIUI' (en HyperOS: 'Versión del SO').",
+          "pantalla": [
+            "┌─ Sobre el teléfono ───────────────┐",
+            "│ Nombre del dispositivo  Redmi     │",
+            "│ Versión de MIUI                   │",
+            "│   MIUI Global 14.0     < 7 veces  │",
+            "│ Versión de Android     13         │",
+            "└───────────────────────────────────┘"
+          ]
+        },
+        {
+          "texto": "Vaya a Ajustes > Ajustes adicionales > Opciones de desarrollador.",
+          "pantalla": [
+            "┌─ Ajustes adicionales ─────────────┐",
+            "│ Accesibilidad                   > │",
+            "│ Idiomas e introducción          > │",
+            "│ Opciones de desarrollador       > │",
+            "└───────────────────────────────────┘"
+          ]
+        },
+        {
+          "texto": "Active 'Depuración USB'. MIUI muestra una advertencia con cuenta regresiva: espere y acepte.",
+          "pantalla": [
+            "┌─ Opciones de desarrollador ───────┐",
+            "│ Depuración USB              [ON]  │",
+            "│ Instalar vía USB            [OFF] │",
+            "│ Depuración USB (Configuración     │",
+            "│ de seguridad)               [ON]  │",
+            "└───────────────────────────────────┘"
+          ]
+        },
+        {
+          "texto": "Active también 'Depuración USB (Configuración de seguridad)'. Sin ella el celular rechaza desactivar o restringir apps. Pide iniciar sesión con la cuenta Xiaomi y a veces tener una SIM puesta."
+        },
+        {
+          "texto": "Conecte el cable, desbloquee el celular y acepte el aviso marcando 'Permitir siempre desde este equipo'."
+        }
+      ],
+      "problemas": [
+        {
+          "sintoma": "Desactivar o restringir una app falla con 'permiso denegado'.",
+          "solucion": "Falta 'Depuración USB (Configuración de seguridad)'. Actívela y vuelva a intentar."
+        },
+        {
+          "sintoma": "No deja activar 'Configuración de seguridad'.",
+          "solucion": "Inicie sesión con una cuenta Xiaomi en el celular, active los datos móviles o ponga una SIM, y espere unos minutos."
+        }
+      ]
+    },
+    {
+      "marca": "motorola",
+      "titulo": "Motorola",
+      "probado_en": "My UX / Android 11 a 14",
+      "pasos": [
+        {
+          "texto": "Abra Ajustes > Acerca del teléfono y toque 7 veces 'Número de compilación' (al final de la pantalla).",
+          "pantalla": [
+            "┌─ Acerca del teléfono ─────────────┐",
+            "│ Versión de Android         13     │",
+            "│ Número de compilación             │",
+            "│   T1TR33.43-...      < 7 veces    │",
+            "└───────────────────────────────────┘"
+          ]
+        },
+        {
+          "texto": "Vaya a Ajustes > Sistema > Opciones de desarrollador y active 'Depuración USB'."
+        },
+        {
+          "texto": "Conecte el cable. En la notificación 'Cargando este dispositivo por USB' toque y elija 'Transferencia de archivos'.",
+          "pantalla": [
+            "┌─ Usar USB para ───────────────────┐",
+            "│ ( ) Sin transferencia de datos    │",
+            "│ (•) Transferencia de archivos     │",
+            "│ ( ) PTP                           │",
+            "└───────────────────────────────────┘"
+          ]
+        },
+        {
+          "texto": "Acepte el aviso '¿Permitir depuración USB?' marcando 'Permitir siempre desde este equipo'."
+        }
+      ],
+      "problemas": [
+        {
+          "sintoma": "El aviso de depuración no aparece.",
+          "solucion": "Cambie el modo USB a 'Transferencia de archivos': en 'Solo carga' algunos Motorola no lo muestran."
+        }
+      ]
+    },
+    {
+      "marca": "oppo",
+      "titulo": "Oppo / Realme / OnePlus (ColorOS / Realme UI / OxygenOS)",
+      "probado_en": "ColorOS 12 a 14, Realme UI 3 a 5, OxygenOS 13 y 14",
+      "pasos": [
+        {
+          "texto": "Abra Ajustes > Acerca del dispositivo > Versión y toque 7 veces 'Número de compilación'. Pide el PIN del celular.",
+          "pantalla": [
+            "┌─ Versión ─────────────────────────┐",
+            "│ Versión de ColorOS     14         │",
+            "│ Número de compilación             │",
+            "│   CPH2xxx_14.0.0      < 7 veces   │",
+            "└───────────────────────────────────┘"
+          ]
+        },
+        {
+          "texto": "Vaya a Ajustes > Configuración adicional > Opciones de desarrollador y active 'Depuración USB'."
+        },
+        {
+          "texto": "Conecte el cable y acepte el aviso marcando 'Permitir siempre desde este equipo'."
+        }
+      ],
+      "problemas": [
+        {
+          "sintoma": "La depuración se apaga sola al rato.",
+          "solucion": "Algunos modelos la desactivan tras un tiempo sin uso: vuelva a activarla y reconecte."
+        },
+        {
+          "sintoma": "En OnePlus no está 'Configuración adicional'.",
+          "solucion": "En OxygenOS 12 o anterior las opciones están en Ajustes > Sistema > Opciones de desarrollador."
+        }
+      ]
+    },
+    {
+      "marca": "huawei",
+      "titulo": "Huawei / Honor (EMUI / MagicOS)",
+      "probado_en": "EMUI 10 a 12, MagicOS 6 a 8",
+      "pasos": [
+        {
+          "texto": "Abra Ajustes > Acerca del teléfono y toque 7 veces 'Número de compilación'."
+        },
+        {
+          "texto": "Vaya a Ajustes > Sistema y actualizaciones > Opciones de desarrollador y active 'Depuración USB'.",
+          "pantalla": [
+            "┌─ Opciones de desarrollador ───────┐",
+            "│ Depuración USB              [ON]  │",
+            "│ Permitir depuración ADB solo      │",
+            "│ en modo de carga            [ON]  │",
+            "└───────────────────────────────────┘"
+          ]
+        },
+        {
+          "texto": "Si aparece, active 'Permitir depuración ADB solo en modo de carga'."
+        },
+        {
+          "texto": "Conecte el cable y acepte el aviso. Si el PC ofrece instalar HiSuite, no hace falta: cancele."
+        }
+      ],
+      "problemas": [
+        {
+          "sintoma": "Conecta solo para cargar y no aparece el aviso.",
+          "solucion": "Active 'Permitir depuración ADB solo en modo de carga' o elija 'Transferir archivos' en la notificación USB."
+        }
+      ]
+    },
+    {
+      "marca": "other",
+      "titulo": "Google Pixel y otras marcas",
+      "probado_en": "Android 10 a 15 sin capa del fabricante",
+      "pasos": [
+        {
+          "texto": "Abra Ajustes > Información del teléfono y toque 7 veces 'Número de compilación' (al final).",
+          "pantalla": [
+            "┌─ Información del teléfono ────────┐",
+            "│ Versión de Android         15     │",
+            "│ Número de compilación             │",
+            "│   AP3A.241005.015     < 7 veces   │",
+            "└───────────────────────────────────┘"
+          ]
+        },
+        {
+          "texto": "Vaya a Ajustes > Sistema > Opciones para desarrolladores y active 'Depuración por USB'."
+        },
+        {
+          "texto": "Conecte el cable, desbloquee el celular y acepte '¿Permitir la depuración por USB?' marcando 'Permitir siempre desde esta computadora'."
+        }
+      ],
+      "problemas": []
+    }
+  ]
+}

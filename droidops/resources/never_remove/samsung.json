@@ -1,0 +1,14 @@
+{
+  "marca": "samsung",
+  "descripcion": "Críticos de Samsung (One UI). Solo el modo experto con doble confirmación puede tocarlos.",
+  "paquetes": [
+    {"package": "com.samsung.android.providers.context", "motivo": "Proveedor de contexto de Samsung: otras apps del sistema fallan sin él."},
+    {"package": "com.sec.imsservice", "motivo": "Llamadas VoLTE/VoWiFi en Samsung."},
+    {"package": "com.samsung.android.incallui", "motivo": "Pantalla de llamada en curso."},
+    {"package": "com.samsung.android.app.telephonyui", "motivo": "Ajustes de redes móviles y llamadas."},
+    {"package": "com.samsung.android.biometrics.app.setting", "motivo": "Huella y reconocimiento facial."},
+    {"package": "com.samsung.android.kgclient", "motivo": "Knox Guard: quitarlo puede bloquear equipos financiados o gestionados."},
+    {"package": "com.wssyncmldm", "motivo": "Actualizaciones del sistema (FOTA)."},
+    {"package": "com.sec.android.soagent", "motivo": "Agente de actualizaciones de software."}
+  ]
+}

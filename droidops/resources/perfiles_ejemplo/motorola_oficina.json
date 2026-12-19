@@ -1,0 +1,21 @@
+{
+  "formato": "droidops-perfil",
+  "version": 1,
+  "nombre": "Ejemplo - Motorola oficina básica",
+  "descripcion": "Quita las notificaciones promocionales, el modo demostración, el instalador de apps sugeridas y los servicios de Facebook; acelera las animaciones. Conserva las actualizaciones del sistema.",
+  "marca": "motorola",
+  "modelo": null,
+  "items": [
+    {"target": "com.motorola.ccc.notification", "action": "uninstall", "value": null},
+    {"target": "com.motorola.demo", "action": "uninstall", "value": null},
+    {"target": "com.motorola.paks", "action": "uninstall", "value": null},
+    {"target": "com.motorola.gamemode", "action": "uninstall", "value": null},
+    {"target": "com.facebook.appmanager", "action": "uninstall", "value": null},
+    {"target": "com.facebook.services", "action": "uninstall", "value": null},
+    {"target": "com.facebook.system", "action": "uninstall", "value": null},
+    {"target": "com.motorola.ccc.ota", "action": "keep", "value": null},
+    {"target": "global/window_animation_scale", "action": "setting", "value": "0.5"},
+    {"target": "global/transition_animation_scale", "action": "setting", "value": "0.5"},
+    {"target": "global/animator_duration_scale", "action": "setting", "value": "0.5"}
+  ]
+}

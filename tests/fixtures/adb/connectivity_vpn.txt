@@ -1,0 +1,6 @@
+NetworkFactories for:
+Current Networks:
+  NetworkAgentInfo{network{101}  handle{433808986125}  ni{WIFI CONNECTED extra: } Score(...) }
+    Transports: WIFI Capabilities: NOT_METERED&INTERNET
+  NetworkAgentInfo{network{102}  handle{438103953421}  ni{VPN CONNECTED extra: } Score(...) }
+    Transports: VPN Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED

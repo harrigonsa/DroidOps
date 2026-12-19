@@ -1,0 +1,30 @@
+{
+  "formato": "droidops-perfil",
+  "version": 1,
+  "nombre": "Ejemplo - Xiaomi oficina básica",
+  "descripcion": "Quita la publicidad y la analítica de MIUI/HyperOS, tiendas y apps de entretenimiento de Xiaomi y los servicios de Facebook; acelera las animaciones. Solo paquetes 'Recomendado' del catálogo. Requiere 'Depuración USB (configuración de seguridad)'.",
+  "marca": "xiaomi",
+  "modelo": null,
+  "items": [
+    {"target": "com.miui.analytics", "action": "uninstall", "value": null},
+    {"target": "com.miui.msa.global", "action": "uninstall", "value": null},
+    {"target": "com.miui.bugreport", "action": "uninstall", "value": null},
+    {"target": "com.miui.miservice", "action": "uninstall", "value": null},
+    {"target": "com.miui.yellowpage", "action": "uninstall", "value": null},
+    {"target": "com.miui.videoplayer", "action": "uninstall", "value": null},
+    {"target": "com.miui.player", "action": "uninstall", "value": null},
+    {"target": "com.miui.hybrid", "action": "uninstall", "value": null},
+    {"target": "com.miui.android.fashiongallery", "action": "uninstall", "value": null},
+    {"target": "com.mi.globalminusscreen", "action": "uninstall", "value": null},
+    {"target": "com.xiaomi.mipicks", "action": "uninstall", "value": null},
+    {"target": "com.xiaomi.glgm", "action": "uninstall", "value": null},
+    {"target": "com.xiaomi.barrage", "action": "uninstall", "value": null},
+    {"target": "com.facebook.appmanager", "action": "uninstall", "value": null},
+    {"target": "com.facebook.services", "action": "uninstall", "value": null},
+    {"target": "com.facebook.system", "action": "uninstall", "value": null},
+    {"target": "com.xiaomi.finddevice", "action": "keep", "value": null},
+    {"target": "global/window_animation_scale", "action": "setting", "value": "0.5"},
+    {"target": "global/transition_animation_scale", "action": "setting", "value": "0.5"},
+    {"target": "global/animator_duration_scale", "action": "setting", "value": "0.5"}
+  ]
+}

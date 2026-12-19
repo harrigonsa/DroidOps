@@ -1,0 +1,23 @@
+{
+  "_formato": {
+    "descripcion": "Paquetes sospechosos conocidos. La auditoría marca como hallazgo cada paquete de 'paquetes' que esté instalado. Archivo editable por la empresa; empieza vacío.",
+    "campos": {
+      "package": "Nombre exacto del paquete (obligatorio), p. ej. com.ejemplo.app",
+      "severidad": "alta | media | baja | info (obligatorio)",
+      "motivo": "Por qué es sospechoso (texto en español)",
+      "recomendacion": "Qué debe hacer el técnico (texto en español)",
+      "fuente": "De dónde salió el dato (boletín, incidente interno, enlace)",
+      "agregado": "Fecha AAAA-MM-DD en que se agregó"
+    },
+    "ejemplo": {
+      "package": "com.ejemplo.linterna.falsa",
+      "severidad": "alta",
+      "motivo": "Linterna que pide accesibilidad y SMS; reportada como troyano bancario.",
+      "recomendacion": "Desinstalar y cambiar las contraseñas usadas en el equipo.",
+      "fuente": "Incidente interno 2026-11",
+      "agregado": "2026-12-18"
+    }
+  },
+  "version": 1,
+  "paquetes": []
+}

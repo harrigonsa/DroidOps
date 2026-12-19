@@ -1,0 +1,8 @@
+{
+  "marca": "motorola",
+  "descripcion": "Críticos de Motorola (My UX). Solo el modo experto con doble confirmación puede tocarlos.",
+  "paquetes": [
+    {"package": "com.motorola.android.providers.settings", "motivo": "Ajustes propios de Motorola: el sistema falla sin ellos."},
+    {"package": "com.motorola.ccc.ota", "motivo": "Actualizaciones del sistema (OTA)."}
+  ]
+}

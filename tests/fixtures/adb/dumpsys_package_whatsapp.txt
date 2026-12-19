@@ -1,0 +1,16 @@
+Activity Resolver Table:
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        a1b2c3 com.whatsapp/.Main filter 9c8d7e
+Packages:
+  Package [com.whatsapp] (f00ba4):
+    userId=10204
+    pkg=Package{f00ba4 com.whatsapp}
+    versionCode=242371004 minSdk=21 targetSdk=34
+    versionName=2.24.23.71
+    timeStamp=2026-11-20 08:12:55
+    firstInstallTime=2023-03-14 11:20:03
+    lastUpdateTime=2026-11-20 08:13:10
+    installerPackageName=com.android.vending
+  Package [com.whatsapp.w4b] (aaa):
+    versionName=9.9

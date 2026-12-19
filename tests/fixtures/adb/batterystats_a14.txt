@@ -1,0 +1,16 @@
+Battery History (2% used, 10KB used of 4096KB, 166 strings using 15KB):
+  ...
+Statistics since last charge:
+  System starts: 0, currently on battery: true
+  Estimated power use (mAh):
+    Capacity: 5000, Computed drain: 1234, actual drain: 1100-1300
+    Global
+      screen: 312 apps: 312 duration: 3h 2m 1s
+      cpu: 140 apps: 140 duration: 5h 1m
+    UID u0a204: 46.3 fg: 1.85 bg: 32.6 fgs: 3.42 cached: 8.42
+      screen=12.5 cpu=20.1 wakelock=1.2
+    UID u0a88: 12.0 fg: 10.0 bg: 2.0
+    UID 1000: 30.2 fg: 0 bg: 30.2
+    UID u0a5: 0 fg: 0
+  All kernel wake locks:
+    Kernel Wake lock PowerManagerService.WakeLocks: 1h 2m realtime

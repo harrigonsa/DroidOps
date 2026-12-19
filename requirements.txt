@@ -1,0 +1,8 @@
+# Dependencias de ejecución de DroidOps (Python 3.11).
+# adb.exe NO es una dependencia de Python: la app lo descarga de Google en el primer arranque.
+# PySide6-Essentials (QtCore/QtGui/QtWidgets; QPdfWriter y QTextDocument están en QtGui):
+# evita los ~300 MB de WebEngine y Addons que trae el paquete "PySide6" completo.
+PySide6-Essentials>=6.7
+httpx>=0.27
+Jinja2>=3.1
+openpyxl>=3.1

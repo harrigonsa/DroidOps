@@ -1,0 +1,33 @@
+{
+  "formato": "droidops-perfil",
+  "version": 1,
+  "nombre": "Ejemplo - Samsung oficina básica",
+  "descripcion": "Quita lo que sobra en un Samsung de trabajo (Bixby, juegos, realidad aumentada, Samsung Kids, servicios de Facebook) y acelera las animaciones. Solo paquetes 'Recomendado' del catálogo. Revise la vista previa antes de aplicar.",
+  "marca": "samsung",
+  "modelo": null,
+  "items": [
+    {"target": "com.samsung.android.bixby.agent", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.bixby.wakeup", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.app.spage", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.visionintelligence", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.game.gamehome", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.game.gametools", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.arzone", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.aremoji", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.ardrawing", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.app.tips", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.voc", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.tvplus", "action": "uninstall", "value": null},
+    {"target": "com.sec.android.app.kidshome", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.kidsinstaller", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.stickercenter", "action": "uninstall", "value": null},
+    {"target": "com.facebook.appmanager", "action": "uninstall", "value": null},
+    {"target": "com.facebook.services", "action": "uninstall", "value": null},
+    {"target": "com.facebook.system", "action": "uninstall", "value": null},
+    {"target": "com.netflix.partner.activation", "action": "uninstall", "value": null},
+    {"target": "com.samsung.android.fmm", "action": "keep", "value": null},
+    {"target": "global/window_animation_scale", "action": "setting", "value": "0.5"},
+    {"target": "global/transition_animation_scale", "action": "setting", "value": "0.5"},
+    {"target": "global/animator_duration_scale", "action": "setting", "value": "0.5"}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "marca": "xiaomi",
+  "descripcion": "Críticos de Xiaomi/Redmi/POCO (MIUI/HyperOS). Solo el modo experto con doble confirmación puede tocarlos.",
+  "paquetes": [
+    {"package": "com.miui.securitycenter", "motivo": "Centro de seguridad: gestiona permisos y autoinicio; quitarlo puede causar bucle de arranque."},
+    {"package": "com.miui.securityadd", "motivo": "Complemento del centro de seguridad; necesario para permisos."},
+    {"package": "com.lbe.security.miui", "motivo": "Gestor de permisos de MIUI: sin él no se conceden permisos."},
+    {"package": "com.miui.guardprovider", "motivo": "Verificación de apps al instalar; quitarlo rompe instalaciones."},
+    {"package": "com.miui.powerkeeper", "motivo": "Gestor de batería de MIUI: quitarlo causa consumo anómalo y cierres."},
+    {"package": "com.xiaomi.finddevice", "motivo": "Buscar dispositivo / bloqueo de cuenta Mi: quitarlo puede impedir el arranque."},
+    {"package": "com.android.updater", "motivo": "Actualizaciones del sistema de MIUI/HyperOS."}
+  ]
+}

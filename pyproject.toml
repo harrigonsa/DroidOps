@@ -1,0 +1,10 @@
+[project]
+name = "droidops"
+version = "0.1.0"
+description = "Optimización de celulares Android de la oficina por ADB, sin root"
+requires-python = ">=3.11,<3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"

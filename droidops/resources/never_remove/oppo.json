@@ -1,0 +1,9 @@
+{
+  "marca": "oppo",
+  "descripcion": "Críticos de Oppo, Realme y OnePlus (ColorOS, realme UI, OxygenOS). Solo el modo experto con doble confirmación puede tocarlos.",
+  "paquetes": [
+    {"package": "com.coloros.safecenter", "motivo": "Centro de seguridad: permisos y autoinicio."},
+    {"package": "com.coloros.securitypermission", "motivo": "Gestor de permisos de ColorOS."},
+    {"package": "com.oplus.ota", "motivo": "Actualizaciones del sistema."}
+  ]
+}

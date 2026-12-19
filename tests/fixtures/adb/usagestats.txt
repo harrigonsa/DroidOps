@@ -1,0 +1,10 @@
+user=0
+ In-memory daily stats
+  timeRange="2026-12-17 00:00:00 - 2026-12-18 00:00:00"
+  packages
+    package=com.whatsapp totalTimeUsed="1:23:45" lastTimeUsed="2026-12-17 21:03:11" totalTimeVisible="1:30:00" lastTimeVisible="2026-12-17 21:03:11"
+ In-memory yearly stats
+  packages
+    package=com.whatsapp totalTimeUsed="99:00:00" lastTimeUsed="2026-11-01 10:00:00"
+    package=com.sec.android.app.sbrowser totalTimeUsed="0:10:00" lastTimeUsed="2026-06-30 08:15:00"
+    package=com.never.used totalTimeUsed="0:00:00" lastTimeUsed="1970-01-01 00:00:00"

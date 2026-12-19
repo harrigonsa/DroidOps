@@ -1,0 +1,7 @@
+package:/system/app/FBAppManager_NS/FBAppManager_NS.apk=com.facebook.appmanager  installer=null
+package:/data/app/~~Zx9_Ab==/com.whatsapp-Qw3rTy==/base.apk=com.whatsapp  installer=com.android.vending
+package:/data/app/~~kk1==/com.ejemplo.linterna-2/base.apk=com.ejemplo.linterna  installer=com.google.android.packageinstaller
+package:/product/priv-app/GmsCore/GmsCore.apk=com.google.android.gms  installer=com.android.vending
+package:/system/priv-app/SystemUI/SystemUI.apk=com.android.systemui  installer=null
+package:/system/app/Weather/Weather.apk=com.sec.android.daemonapp
+garbage line

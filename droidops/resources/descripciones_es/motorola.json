@@ -1,0 +1,24 @@
+{
+  "_formato": "Nombre y descripción en español escritos para DroidOps. Solo describen: el riesgo sale del catálogo UAD-ng o de lo que ajuste la empresa.",
+  "marca": "motorola",
+  "paquetes": {
+    "com.motorola.moto": {"nombre": "Moto", "descripcion": "Centro de funciones de Motorola (gestos, pantalla, juegos)."},
+    "com.motorola.actions": {"nombre": "Moto Acciones", "descripcion": "Gestos como agitar para la linterna o girar para la cámara."},
+    "com.motorola.motodisplay": {"nombre": "Moto Display", "descripcion": "Muestra hora y notificaciones al mover el celular sin encender la pantalla."},
+    "com.motorola.genie": {"nombre": "Ayuda del dispositivo", "descripcion": "Tutoriales, diagnóstico y soporte de Motorola."},
+    "com.motorola.ccc.ota": {"nombre": "Actualizaciones del sistema", "descripcion": "Descarga las actualizaciones y los parches de seguridad de Motorola. No lo quite: el equipo dejaría de actualizarse."},
+    "com.motorola.ccc.notification": {"nombre": "Notificaciones de Motorola", "descripcion": "Mensajes y promociones enviados por Motorola."},
+    "com.motorola.demo": {"nombre": "Modo demostración", "descripcion": "Modo de exhibición para tiendas."},
+    "com.motorola.gamemode": {"nombre": "Moto Gametime", "descripcion": "Herramientas dentro de los juegos."},
+    "com.motorola.camera2": {"nombre": "Cámara Moto", "descripcion": "Cámara de Motorola. Si se quita, se necesita otra app de cámara."},
+    "com.motorola.camera3": {"nombre": "Cámara Moto", "descripcion": "Cámara de Motorola. Si se quita, se necesita otra app de cámara."},
+    "com.motorola.fmplayer": {"nombre": "Radio FM", "descripcion": "Radio FM (necesita audífonos con cable como antena)."},
+    "com.motorola.dolby.dolbyui": {"nombre": "Dolby Audio", "descripcion": "Ecualizador y efectos de sonido Dolby."},
+    "com.motorola.launcher3": {"nombre": "Lanzador de Motorola", "descripcion": "Pantalla de inicio. DroidOps no deja quitar el lanzador activo."},
+    "com.motorola.timeweatherwidget": {"nombre": "Widget de hora y clima", "descripcion": "Widget de reloj y clima de la pantalla de inicio."},
+    "com.motorola.securityhub": {"nombre": "Moto Secure", "descripcion": "Panel de seguridad y privacidad de Motorola."},
+    "com.motorola.bug2go": {"nombre": "Bug2Go", "descripcion": "Envía reportes de errores a Motorola."},
+    "com.motorola.paks": {"nombre": "Instalador de apps sugeridas", "descripcion": "Ofrece e instala apps promocionadas al configurar el celular."},
+    "com.motorola.android.providers.settings": {"nombre": "Proveedor de ajustes de Motorola", "descripcion": "Guarda ajustes del sistema de Motorola. Está en la lista 'nunca tocar' de DroidOps."}
+  }
+}

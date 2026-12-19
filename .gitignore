@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+build/
+dist/
+*.log
+# Nunca versionar adb ni las listas descargadas de UAD-ng
+platform-tools/
+vendor/
+uad_lists.json

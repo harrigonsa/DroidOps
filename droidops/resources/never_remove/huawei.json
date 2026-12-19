@@ -1,0 +1,10 @@
+{
+  "marca": "huawei",
+  "descripcion": "Críticos de Huawei y Honor (EMUI, MagicOS). Solo el modo experto con doble confirmación puede tocarlos.",
+  "paquetes": [
+    {"package": "com.huawei.systemmanager", "motivo": "Gestor del teléfono: permisos, batería y autoinicio."},
+    {"package": "com.hihonor.systemmanager", "motivo": "Gestor del teléfono de Honor."},
+    {"package": "com.huawei.android.hwouc", "motivo": "Actualizaciones del sistema de Huawei."},
+    {"package": "com.hihonor.ouc", "motivo": "Actualizaciones del sistema de Honor."}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "formato": "droidops-perfil",
+  "version": 1,
+  "nombre": "Ejemplo - Ahorro de batería (cualquier marca)",
+  "descripcion": "No desinstala nada: impide que redes sociales, streaming y tiendas corran en segundo plano. Las apps siguen abriendo normal, pero pueden llegar tarde sus notificaciones. Las que no estén instaladas se omiten.",
+  "marca": null,
+  "modelo": null,
+  "items": [
+    {"target": "com.facebook.katana", "action": "restrict_bg", "value": null},
+    {"target": "com.facebook.orca", "action": "restrict_bg", "value": null},
+    {"target": "com.instagram.android", "action": "restrict_bg", "value": null},
+    {"target": "com.linkedin.android", "action": "restrict_bg", "value": null},
+    {"target": "com.spotify.music", "action": "restrict_bg", "value": null},
+    {"target": "com.netflix.mediaclient", "action": "restrict_bg", "value": null},
+    {"target": "com.google.android.youtube", "action": "restrict_bg", "value": null},
+    {"target": "com.google.android.apps.youtube.music", "action": "restrict_bg", "value": null},
+    {"target": "com.amazon.mShop.android.shopping", "action": "restrict_bg", "value": null},
+    {"target": "com.booking", "action": "restrict_bg", "value": null},
+    {"target": "com.whatsapp", "action": "keep", "value": null},
+    {"target": "com.whatsapp.w4b", "action": "keep", "value": null}
+  ]
+}

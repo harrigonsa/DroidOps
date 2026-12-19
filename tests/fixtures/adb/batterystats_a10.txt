@@ -1,0 +1,8 @@
+Statistics since last charge:
+  Estimated power use (mAh):
+    Capacity: 3000, Computed drain: 1600, actual drain: 1500-1800
+    Screen: 400
+    Uid u0a123: 40.5 ( cpu=20.1 wake=0.1 radio=5.2 wifi=2.0 sensor=1.1 )
+    Uid 1000: 30.2 ( cpu=30.2 )
+    Uid u0a123: 1.5 ( cpu=1.5 )
+    Idle: 12.0

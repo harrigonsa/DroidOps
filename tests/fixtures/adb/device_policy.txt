@@ -1,0 +1,21 @@
+Current Device Policy Manager state:
+  Immutable state:
+    mHasFeature=true
+  Device Owner:
+    admin=ComponentInfo{com.empresa.mdm/com.empresa.mdm.AdminReceiver}
+    name=MDM Empresa
+    package=com.empresa.mdm
+  Enabled Device Admins (User 0, provisioningState: 3):
+    com.empresa.mdm/com.empresa.mdm.AdminReceiver:
+      uid=10150
+      testOnlyAdmin=false
+      policies:
+        wipe-data
+        force-lock
+    com.google.android.gms/com.google.android.gms.mdm.receivers.MdmDeviceAdminReceiver:
+      uid=10140
+      policies:
+        force-lock
+    com.ejemplo.linterna/.Admin$Receiver:
+      uid=10200
+  Encryption Status: per-user
