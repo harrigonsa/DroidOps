@@ -637,3 +637,31 @@ def test_protect_without_phone_only_saves_protection(env):
     choices, can_prioritize = ui.protect_choices[-1]
     assert not can_prioritize and [c.package for c in choices] == ["com.miempresa.ventas"]
     assert "Protegidas (1)" in ui.last("info") and "Dar prioridad" in ui.last("info")
+
+# --- modo portátil (método rápido) ------------------------------------------------------------------
+
+def test_portable_mode_warns_and_confirms_close(qapp, app_home, monkeypatch, tmp_path):
+    monkeypatch.setenv("DROIDOPS_PORTABLE", "1")
+    monkeypatch.setenv("DROIDOPS_REPORTS_DIR", str(tmp_path / "Escritorio"))
+    from droidops.config import get_paths
+
+    assert get_paths().reports_dir == tmp_path / "Escritorio"
+    dev = samsung_device()
+    workspace = Workspace(app_home, transport=FakeAdb(dev), usb_lister=lambda: [])
+    conn = open_database()
+    ui = FakeUi()
+    state = AppState(workspace, conn, monitor=False, dialogs=ui)
+    window = MainWindow(state)
+    try:
+        assert "modo portátil" in window.windowTitle()
+        assert "se borra todo" in window.portable_label.text()
+        assert "Modo portátil" in window.views["dispositivo"].portable_banner.text()
+        assert window._confirm_portable_close()            # sin cambios aplicados: cierra sin preguntar
+        conn.execute("INSERT INTO devices (serial, first_seen_at, last_seen_at) VALUES ('X', 'a', 'a')")
+        conn.execute("INSERT INTO sessions (device_id, windows_user, started_at, status) VALUES (1, 'u', 'a', 'completa')")
+        ui.answers.append(False)
+        assert not window._confirm_portable_close()
+    finally:
+        state.shutdown()
+        window.close()
+        conn.close()

@@ -4,7 +4,7 @@ Aplicación de escritorio para Windows que optimiza los celulares Android de la 
 quita bloatware, congela apps que gastan batería, audita la seguridad y lleva el inventario de los equipos
 con historial reversible.
 
-> Estado: **Fase 5 — versión 0.2.0.** Notas de desarrollo. El manual de usuario está en [MANUAL_DE_USUARIO.md](MANUAL_DE_USUARIO.md) y la portada del repositorio en el [README](../README.md).
+> Estado: **Fase 5 — versión 0.3.0.** Notas de desarrollo. El manual de usuario está en [MANUAL_DE_USUARIO.md](MANUAL_DE_USUARIO.md) y la portada del repositorio en el [README](../README.md).
 
 ## Interfaz (fase 3)
 

@@ -23,6 +23,40 @@ gerencial. Hecho en Colombia.
 
 ## 2. Abrir DroidOps
 
+### Método rápido (sin instalar y sin dejar rastro)
+
+Sirve para usar DroidOps en un PC ajeno o compartido:
+
+1. Abra **PowerShell** o **Terminal** (no hace falta ser administrador).
+2. Copie y pegue este comando:
+
+   ```powershell
+   irm https://raw.githubusercontent.com/harrigonsa/DroidOps/main/run.ps1 | iex
+   ```
+
+3. Espere: descarga la última versión desde GitHub, **verifica su huella SHA-256** y abre DroidOps.
+4. Úselo normalmente. Al cerrarlo, la ventana de PowerShell borra todo lo que DroidOps creó en el PC (el
+   programa, sus datos, el historial, su copia de adb y los temporales) y muestra *"Listo: DroidOps no dejó
+   nada en este equipo"*.
+
+En este modo el título dice **"modo portátil"** y DroidOps avisa antes de cerrar si se aplicaron cambios:
+**el historial se borra al cerrar**, así que deshaga lo que necesite antes. Los reportes se guardan donde
+usted elija (se sugiere el Escritorio). El celular pedirá autorizar la depuración USB cada vez; en un PC
+ajeno no marque *"Permitir siempre"*.
+
+Opciones (se usan con la forma larga del comando):
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/harrigonsa/DroidOps/main/run.ps1))) -ConservarDatos
+```
+
+- `-ConservarDatos`: guarda el historial en `%LOCALAPPDATA%\DroidOps` para poder deshacer otro día.
+- `-Version v0.3.0`: usa una versión concreta.
+- `-Desde E:\DroidOps`: toma el programa de una memoria USB (con `DroidOps.exe` y `DroidOps.exe.sha256`)
+  en un PC sin internet.
+
+### Método tradicional
+
 1. Copie `DroidOps.exe` a cualquier carpeta del PC (por ejemplo, el Escritorio).
 2. Haga doble clic. Si Windows muestra "Windows protegió su PC", pulse **Más información > Ejecutar de
    todas formas**: el programa no está firmado digitalmente.

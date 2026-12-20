@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.3.0 — quick method (one PowerShell line, no traces)
+
+### New
+- **Quick method:** `irm https://raw.githubusercontent.com/harrigonsa/DroidOps/main/run.ps1 | iex` downloads the latest release, **verifies its SHA-256**, runs DroidOps from its own
+  temporary folder and, when you close it, removes everything it created — program, data, history, its
+  `adb` copy and server, temporary files (including PyInstaller's) and any adb key created during the
+  session. Tested: TEMP, LOCALAPPDATA, APPDATA, `.android` and the Desktop are left exactly as before.
+- Launcher options: `-ConservarDatos` (keep history in `%LOCALAPPDATA%\DroidOps`), `-Version`, and
+  `-Desde` (USB stick or other server, for offline PCs). Leftovers from an interrupted run are cleaned
+  the next time.
+- **Portable mode in the app:** "modo portátil" in the title and status bar, a warning on the Device view,
+  and a confirmation before closing if changes were applied (the history is deleted on close). Reports
+  default to the Desktop.
+- Each release now includes `DroidOps.exe.sha256`.
+
 ## v0.2.0 — protect company apps and give them priority
 
 ### New

@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="#quick-method"><b>⚡ Quick method</b></a> ·
   <a href="https://github.com/harrigonsa/DroidOps/releases/latest"><b>⬇ Download DroidOps.exe</b></a> ·
   <a href="docs/MANUAL_DE_USUARIO.md">User manual (Spanish)</a> ·
   <a href="docs/DESARROLLO.md">Developer notes (Spanish)</a>
@@ -21,6 +22,8 @@
 
 ## Features
 
+- **⚡ Quick method:** one PowerShell line downloads, verifies and runs DroidOps — and removes every trace
+  when you close it. See [Quick method](#quick-method).
 - **One file, nothing to install.** `DroidOps.exe` ships with its own `adb`. Copy it to any Windows 10/11
   PC, plug in a phone with USB debugging enabled and it works.
 - **🛡 Protect company apps — and give them priority.** Mark your company's apps (payroll, sales, CRM,
@@ -74,16 +77,65 @@
 
 *Screenshots use a simulated phone.*
 
-## Getting started
+## Usage
+
+> [!WARNING]
+> DroidOps only makes reversible changes and every action goes through a preview, but you change the phone at
+> your own risk. Test the phone (calls, SMS, data, camera, company apps) before handing it back. Please report
+> problems in [Issues](https://github.com/harrigonsa/DroidOps/issues).
+
+### Quick method
+
+Download and run DroidOps with one PowerShell line — **nothing is installed and nothing is left behind** when
+you close it.
+
+1. Open **PowerShell** or **Terminal** (no administrator rights needed).
+2. Copy and paste this command into PowerShell:
+
+   ```powershell
+   irm https://raw.githubusercontent.com/harrigonsa/DroidOps/main/run.ps1 | iex
+   ```
+
+3. Wait while the script downloads the latest `DroidOps.exe`, **checks its SHA-256** and opens it.
+4. Use DroidOps. When you close it, the script removes everything DroidOps created on the PC: the program,
+   its data and history, its copy of `adb` (the adb server it started is stopped first), temporary files
+   and any adb key created during the session. Files that already existed are never touched.
+
+In this portable mode the history only lives while DroidOps is open: undo whatever you need **before**
+closing, and save the report wherever you want (the Desktop is suggested). Parameters:
+
+| Parameter | What it does |
+|---|---|
+| `-ConservarDatos` | Keep the database and history in `%LOCALAPPDATA%\DroidOps` so you can undo on another day (the program itself is still removed). |
+| `-Version v0.3.0` | Run a specific version instead of the latest. |
+| `-Desde <folder or URL>` | Take `DroidOps.exe` and `DroidOps.exe.sha256` from a USB stick or another server (offline PCs). |
+
+To pass parameters, use the scriptblock form:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/harrigonsa/DroidOps/main/run.ps1))) -ConservarDatos
+```
+
+You can [read the script](run.ps1) before running it. Windows itself still keeps its usual records (for
+example Prefetch and the PowerShell command history); the phone keeps the PC's key only if you tick
+*Always allow* in the USB debugging prompt.
+
+### Traditional method
 
 1. Download `DroidOps.exe` from the [latest release](https://github.com/harrigonsa/DroidOps/releases/latest).
-2. On the phone: **Settings › About phone**, tap **Build number** 7 times, then enable **USB debugging**
+2. Run it (no installation). Its data lives in `%LOCALAPPDATA%\DroidOps`, so history and undo are kept
+   between sessions.
+
+### Preparing the phone
+
+1. On the phone: **Settings › About phone**, tap **Build number** 7 times, then enable **USB debugging**
    in **Developer options** (Xiaomi: also **USB debugging (Security settings)**).
-3. Run `DroidOps.exe`, plug in the phone and accept the "Allow USB debugging?" prompt.
-4. **Scan** → **🛡 Protect company apps** (green button) → review **Packages** → apply with preview. The first scan is kept as a baseline you can always
+2. Open DroidOps (quick or traditional method), plug in the phone and accept the "Allow USB debugging?" prompt.
+3. **Scan** → **🛡 Protect company apps** (green button) → review **Packages** → apply with preview. The first scan is kept as a baseline you can always
    go back to.
 
-Windows SmartScreen may warn because the executable is not code-signed: choose *More info › Run anyway*.
+With the traditional method, Windows SmartScreen may warn because the executable is not code-signed:
+choose *More info › Run anyway*.
 Samsung phones usually need the [Samsung USB driver](https://developer.samsung.com/android-usb-driver).
 
 The full user manual (Spanish) is in [docs/MANUAL_DE_USUARIO.md](docs/MANUAL_DE_USUARIO.md).

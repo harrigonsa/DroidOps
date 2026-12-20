@@ -22,6 +22,7 @@ from droidops.ui import flows, tasks
 from droidops.ui.state import AppState
 from droidops.ui.tasks import DevicesSnapshot, ScanSummary
 from droidops.catalog.resolver import protected_packages
+from droidops.config import is_portable
 from droidops.fleet.snapshots import latest_scan_id, package_states
 from droidops.ui.widgets.common import Banner, Card, button, hbox, muted, title
 from droidops.ui.widgets.protect import PRIORITY_HELP, PROTECT_SHORT, PROTECT_TITLE, SHIELD, ProtectCard, protect_text
@@ -46,6 +47,17 @@ class DeviceView(QWidget):
         layout.setSpacing(12)
         layout.addWidget(title("Dispositivo"))
 
+        if is_portable():
+            portable = Banner("", "warn")
+            portable.show_text(
+                "<b>Modo portátil.</b> DroidOps corre desde una carpeta temporal y al cerrarlo se borra todo de "
+                "este PC: el programa, sus datos, el historial y la copia de adb. Mientras esté abierto puede "
+                "deshacer cualquier cambio; después, no desde aquí. Los reportes se guardan donde usted elija "
+                "(por defecto, el Escritorio). El celular pedirá autorizar la depuración USB cada vez: no "
+                "marque \"Permitir siempre\" si el PC no es suyo.", "warn")
+            portable.setTextFormat(Qt.RichText)
+            self.portable_banner = portable
+            layout.addWidget(portable)
         self.status = Banner("Buscando celulares...", "info")
         layout.addWidget(self.status)
         self.hints = Banner("", "warn")
