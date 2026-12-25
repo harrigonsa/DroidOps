@@ -16,14 +16,24 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from droidops.ai.analysis import INSTRUCTIONS, SHORT_MESSAGE, build_prompt, import_ai_profile, save_export
+from droidops.ai.analysis import (
+    INSTRUCTIONS,
+    SHORT_MESSAGE,
+    build_prompt,
+    import_ai_profile,
+    read_answer_file,
+    save_export,
+    security_summary,
+)
 from droidops.core.errors import DroidOpsError
 from droidops.fleet.inventory import list_devices
 from droidops.fleet.profiles import profile_requests
-from droidops.ui import flows
+from droidops.ui import flows, tasks
 from droidops.ui.state import AppState
+from droidops.ui.tasks import TaskCancelled
 from droidops.ui.views.history_view import device_label
 from droidops.ui.widgets.common import Banner, Card, button, hbox, muted, title
+from droidops.ui.worker import error_text
 
 
 class AIPanel(QWidget):
@@ -134,19 +144,44 @@ class AIPanel(QWidget):
         path = self.state.ui.save_file(self, "Exportar equipo para IA", default, "JSON (*.json)")
         if not path:
             return
+        if self.state.device_id != device_id:              # sin ese celular conectado: lo que haya guardado
+            self._save_export(device_id, Path(path))
+            return
+        # Con el celular conectado, el informe lleva la auditoría de seguridad hecha en este momento.
+        self.state.runner.run(
+            "Revisando la seguridad para el informe", tasks.audit_device, self.state.serial, device_id,
+            on_done=lambda _outcome: self._audited(device_id, Path(path)),
+            on_error=lambda exc: self._audit_failed(exc, device_id, Path(path)), parent=self, cancellable=True)
+
+    def _audited(self, device_id: int, path: Path) -> None:
+        self.state.data_changed.emit("audit")
+        self._save_export(device_id, path)
+
+    def _audit_failed(self, exc: BaseException, device_id: int, path: Path) -> None:
+        if isinstance(exc, TaskCancelled):
+            self.result.setText("Exportación cancelada: no se guardó ningún archivo.")
+            return
+        self._save_export(device_id, path, f"No se pudo auditar el celular ({error_text(exc)}).\n")
+
+    def _save_export(self, device_id: int, path: Path, warning: str = "") -> None:
         try:
-            save_export(self.state.conn, device_id, Path(path))
+            data = save_export(self.state.conn, device_id, path)
         except (DroidOpsError, OSError) as exc:
             self.state.ui.error(self, "Exportar para IA", str(exc))
             return
         self.result.setText(f"Equipo exportado en {path}. Adjúntelo en Claude y pegue el mensaje corto.")
-        self.state.ui.info(self, "Exportar para IA", f"Archivo guardado en:\n{path}\n\nAhora pulse 'Copiar "
-                                                     "mensaje corto'). El prompt ya va dentro del archivo.")
+        self.state.ui.info(self, "Exportar para IA",
+                           f"Archivo guardado en:\n{path}\n\n{warning}{security_summary(data)}\n\n"
+                           "Ahora pulse 'Copiar mensaje corto'. El prompt ya va dentro del archivo.")
 
     # --- respuesta ---------------------------------------------------------------------------
 
-    def import_text(self, text: str | None = None) -> int | None:
-        text = self.answer.toPlainText() if text is None else text
+    def import_text(self) -> int | None:
+        """Importa lo pegado en el cuadro. Sin parámetros a propósito: ``clicked`` manda el estado del botón
+        (False) y, con un parámetro opcional, ese False llegaba como si fuera la respuesta."""
+        return self._import(self.answer.toPlainText())
+
+    def _import(self, text: str) -> int | None:
         try:
             profile_id, name, count = import_ai_profile(self.state.conn, text)
         except DroidOpsError as exc:
@@ -164,12 +199,12 @@ class AIPanel(QWidget):
         if not path:
             return
         try:
-            text = Path(path).read_text(encoding="utf-8")
+            text = read_answer_file(Path(path))
         except OSError as exc:
             self.state.ui.error(self, "Importar respuesta de Claude", str(exc))
             return
         self.answer.setPlainText(text)
-        self.import_text(text)
+        self._import(text)
 
     def apply(self) -> None:
         if self.imported_profile is None or not self.state.require_device(self):

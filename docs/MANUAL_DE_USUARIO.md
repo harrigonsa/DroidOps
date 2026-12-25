@@ -247,11 +247,14 @@ Los reportes se guardan por defecto en `%LOCALAPPDATA%\DroidOps\reportes` (se ca
 En **Ajustes > Análisis con IA**, Claude revisa las apps del equipo y propone los cambios en un perfil que
 DroidOps importa. Claude **no se conecta al celular**: trabaja sobre un informe que exporta DroidOps.
 
-1. Conecte el celular y **escanéelo** (mejor el escaneo completo). Si quiere que Claude tenga en cuenta la
-   seguridad, ejecute también **Seguridad > Auditar ahora**.
+1. Conecte el celular y **escanéelo** (mejor el escaneo completo). **Déjelo conectado** para el paso 2.
 2. Pulse **Exportar equipo para IA** y guarde el archivo JSON. Es un informe completo: todas las apps con
-   estado, riesgo, descripción y si están protegidas, los hallazgos de seguridad y **el prompt para Claude
-   ya incluido**. No lleva la serie del equipo ni los datos del responsable.
+   estado, riesgo, descripción con sus advertencias y si están protegidas, los hallazgos de seguridad y **el
+   prompt para Claude ya incluido**. No lleva la serie del equipo ni los datos del responsable.
+   - Con el celular conectado, DroidOps **audita la seguridad en ese momento** (unos segundos): no hace falta
+     ir antes a Seguridad.
+   - Sin el celular, el informe lleva la última auditoría guardada y siempre el atraso del parche. Si falta
+     algo por revisar, DroidOps se lo dice a usted y también a Claude.
 3. Abra Claude ([claude.ai](https://claude.ai) o la app de escritorio), inicie una conversación nueva,
    **adjunte el archivo** y pegue el **mensaje corto** (botón *Copiar mensaje corto*): "Analiza este
    archivo de DroidOps y sigue las instrucciones que trae".

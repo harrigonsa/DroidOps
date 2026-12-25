@@ -37,6 +37,7 @@ from droidops.ui.widgets.protect import PRIORITY_HELP, PROTECT_SHORT, PROTECT_TI
 
 NO_CATALOG = "__sin__"
 COLUMNS = ["", "Paquete", "Nombre", "Estado", "Tipo", "Lista", "Riesgo", "Instalador", "Versión"]
+TOOLTIP_MAX = 600          # el texto completo está en el panel de detalle
 
 
 @dataclass
@@ -99,7 +100,9 @@ class PackagesModel(QAbstractTableModel):
                 7: installer_label(row.installer) if not row.is_system else "", 8: row.version or "",
             }.get(col)
         if role == Qt.ToolTipRole and col in (1, 2):
-            text = (row.entry.description or "")[:600]
+            text = row.entry.description or ""
+            if len(text) > TOOLTIP_MAX:
+                text = text[:TOOLTIP_MAX].rsplit(" ", 1)[0] + "…\n(Seleccione la app para leer la descripción completa)"
             if row.entry.keep_always:
                 text = f"{SHIELD} Protegida (app de la empresa): DroidOps no la toca.\n{text}".strip()
             return text

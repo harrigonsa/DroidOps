@@ -5,9 +5,11 @@ Los diálogos se reemplazan por ``FakeUi``: las pruebas deciden qué contesta el
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 import time
+from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -18,9 +20,11 @@ from PySide6.QtCore import QEvent, QModelIndex, Qt  # noqa: E402
 from PySide6.QtGui import QColor  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
+import droidops.ui  # noqa: E402
 from droidops.actions.guardrails import ExpertMode  # noqa: E402
 from droidops.actions.types import ActionType  # noqa: E402
 from droidops.adb.fake import FakeAdb  # noqa: E402
+from droidops.core.errors import AdbError  # noqa: E402
 from droidops.db import open_database  # noqa: E402
 from droidops.ui import tasks  # noqa: E402
 from droidops.ui.dialogs import Dialogs, ExpertDialog  # noqa: E402
@@ -548,13 +552,20 @@ def test_ai_analysis_export_import_and_apply(env, tmp_path):
     assert '"formato": "droidops-perfil"' in panel.prompt.toPlainText()
 
     ui.save_path = tmp_path / "equipo.json"
-    panel.export()
+    panel.export_button.click()
+    wait_idle(state)
     data = json.loads((tmp_path / "equipo.json").read_text(encoding="utf-8"))
     assert data["formato"] == "droidops-analisis-ia"
     assert list(data)[2] == "instrucciones_para_claude" and "droidops-perfil" in data["instrucciones_para_claude"]
     assert "R58M123ABCD" not in (tmp_path / "equipo.json").read_text(encoding="utf-8")   # sin la serie
     apps = {a["paquete"]: a for a in data["apps"]}
     assert apps[GMS]["protegida"] and not apps[FB]["protegida"]
+    # Nadie pulsó "Auditar ahora": con el celular conectado, exportar hace la auditoría completa.
+    assert data["auditoria_seguridad"]["estado"] == "completa"
+    findings = " ".join(f["detalle"] for f in data["hallazgos_seguridad"])
+    assert "Parche de seguridad" in findings and "servicio de accesibilidad activo" in findings
+    assert "hallazgo(s)" in ui.last("info") and "Falta revisar" not in ui.last("info")
+    assert window.views["seguridad"].findings                      # la vista Seguridad también la muestra
 
     answer = ("Análisis: sobra Facebook.\n```json\n" + json.dumps({
         "formato": "droidops-perfil", "version": 1, "nombre": "IA - prueba", "descripcion": "Quita Facebook",
@@ -576,6 +587,99 @@ def test_ai_import_rejects_garbage(env):
     panel.answer.setPlainText("no hay json aquí")
     assert panel.import_text() is None
     assert "No encontré un perfil JSON" in env["ui"].last("error")
+
+
+def test_ai_export_without_phone_says_what_was_not_checked(env, tmp_path):
+    state, ui = env["state"], env["ui"]
+    connect(env)
+    scan(env)
+    state.set_connected(None)
+    panel = env["window"].views["ajustes"].ai_panel
+    ui.save_path = tmp_path / "equipo.json"
+    panel.export_button.click()
+    data = json.loads((tmp_path / "equipo.json").read_text(encoding="utf-8"))
+    assert data["auditoria_seguridad"]["estado"] == "parcial"
+    assert "Parche de seguridad" in data["hallazgos_seguridad"][0]["detalle"]
+    assert "Falta revisar" in ui.last("info")
+
+
+@pytest.mark.parametrize("error, saved", [(AdbError("se desconectó"), True), (TaskCancelled(), False)])
+def test_ai_export_when_the_audit_does_not_finish(env, tmp_path, monkeypatch, error, saved):
+    """Si falla la auditoría, el informe se guarda y se avisa; si el usuario cancela, no se guarda nada."""
+    state, ui = env["state"], env["ui"]
+    connect(env)
+    scan(env)
+
+    def broken(ctx, serial, device_id):
+        raise error
+
+    monkeypatch.setattr(tasks, "audit_device", broken)
+    panel = env["window"].views["ajustes"].ai_panel
+    ui.save_path = tmp_path / "equipo.json"
+    panel.export_button.click()
+    wait_idle(state)
+    assert (tmp_path / "equipo.json").is_file() is saved
+    if saved:
+        assert "No se pudo auditar el celular (se desconectó)" in ui.last("info")
+    else:
+        assert "Exportación cancelada" in panel.result.text() and not ui.last("info")
+
+
+AI_ANSWER = json.dumps({
+    "formato": "droidops-perfil", "version": 1, "nombre": "IA - pegado", "descripcion": "Quita Facebook",
+    "marca": "samsung", "modelo": None,
+    "items": [{"target": FB, "action": "uninstall", "value": None, "motivo": "Servicio de Facebook"}],
+}, ensure_ascii=False, indent=2)
+
+
+def test_ai_import_button_reads_the_pasted_answer(env):
+    """Clic real en el botón: Qt manda el estado del botón (False) y no debe tomarse como la respuesta."""
+    panel, ui = env["window"].views["ajustes"].ai_panel, env["ui"]
+    panel.answer.setPlainText(AI_ANSWER)
+    panel.import_button.click()
+    assert not [m for m in ui.messages if m[0] == "error"]
+    assert "Perfil 'IA - pegado' creado con 1 cambio(s)" in panel.result.text()
+    assert panel.apply_button.isEnabled()
+
+    panel.answer.setPlainText("   ")
+    panel.import_button.click()
+    assert "La respuesta está vacía" in ui.last("error")          # el aviso queda solo para el cuadro vacío
+
+
+def test_audit_cancelled_during_the_checks_is_respected(env, monkeypatch):
+    state, conn = env["state"], env["conn"]
+    connect(env)
+    pressed = []
+    monkeypatch.setattr("droidops.audit.base.run_audit", lambda ctx: pressed.append(True) or [])
+    ctx = tasks.TaskContext(state.workspace, conn, cancelled=lambda: bool(pressed))
+    with pytest.raises(TaskCancelled):
+        tasks.audit_device(ctx, state.serial, state.device_id)
+    assert conn.execute("SELECT COUNT(*) FROM audit_findings").fetchone()[0] == 0
+
+
+def test_ai_import_from_file_button(env, tmp_path):
+    panel, ui = env["window"].views["ajustes"].ai_panel, env["ui"]
+    ui.open_path = tmp_path / "respuesta.json"
+    ui.open_path.write_text(AI_ANSWER, encoding="utf-16")          # así guarda PowerShell con ">"
+    panel.import_file_button.click()
+    assert "creado con 1 cambio(s)" in panel.result.text()
+    assert panel.answer.toPlainText() == AI_ANSWER
+
+
+def test_clicked_never_feeds_an_optional_parameter():
+    """``clicked`` manda el estado del botón (False). Conectado directo a un método con parámetros
+    opcionales, ese False entra como dato: así falló "Importar respuesta". Se debe conectar con lambda."""
+    wrong = []
+    for path in sorted(Path(droidops.ui.__file__).parent.rglob("*.py")):
+        for cls in (n for n in ast.walk(ast.parse(path.read_text(encoding="utf-8"))) if isinstance(n, ast.ClassDef)):
+            methods = {f.name: f for f in cls.body if isinstance(f, ast.FunctionDef)}
+            for call in (n for n in ast.walk(cls) if isinstance(n, ast.Call)):
+                target = call.args[0] if call.args else None
+                if (isinstance(call.func, ast.Attribute) and ast.unparse(call.func).endswith(".clicked.connect")
+                        and isinstance(target, ast.Attribute) and ast.unparse(target.value) == "self"
+                        and target.attr in methods and len(methods[target.attr].args.args) > 1):
+                    wrong.append(f"{path.name}:{call.lineno} {ast.unparse(target)}")
+    assert not wrong
 
 
 # --- proteger apps de la empresa ---------------------------------------------------------------

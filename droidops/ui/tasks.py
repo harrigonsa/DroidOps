@@ -278,6 +278,7 @@ def audit_device(ctx: TaskContext, serial: str, device_id: int) -> AuditOutcome:
     ctx.step(0, 0, "Revisando la seguridad...")
     findings = run_audit(AuditContext(client, info, {p.package: p for p in packages},
                                       suspicious=load_suspicious()))
+    ctx.check()                          # canceló durante los chequeos: no se guarda ni se exporta
     store_findings(ctx.conn, scan_id, findings)
     if any(f.severity == Severity.ALTA for f in findings):
         set_device_status(ctx.conn, device_id, DeviceStatus.CON_ALERTAS)

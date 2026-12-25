@@ -15,13 +15,18 @@ from pathlib import Path
 
 from droidops import APP_NAME, __version__
 from droidops.actions.types import ALLOWED_SETTINGS
+from droidops.audit.base import INCOMPLETE, SEVERITY_ORDER, AuditContext, load_suspicious, run_audit
+from droidops.audit.checks import ALL_CHECKS, STORED_CHECKS
 from droidops.catalog.resolver import CatalogResolver
+from droidops.core.enums import PackageState
 from droidops.core.errors import ProfileError
+from droidops.core.models import DeviceInfo
 from droidops.core.protected import load_never_remove
+from droidops.core.validation import is_package_name
 from droidops.fleet.inventory import get_device
 from droidops.fleet.profiles import FORMAT, FORMAT_VERSION, import_profile
-from droidops.fleet.snapshots import latest_scan_id
-from droidops.reports.data import latest_findings
+from droidops.fleet.snapshots import latest_scan_id, stored_packages
+from droidops.reports.data import SEVERITY_ES, latest_findings, patch_age_months
 
 EXPORT_FORMAT = "droidops-analisis-ia"
 
@@ -35,12 +40,17 @@ AI_ACTIONS = {
     "setting": "ajuste global; solo las claves permitidas, con su valor",
 }
 
-PROMPT = """Eres un experto en optimización de celulares Android de empresa. Te adjunto el archivo JSON que exportó DroidOps de un celular de la oficina (formato "droidops-analisis-ia"). Trae el modelo, la versión de Android, cada app con su estado, su riesgo según el catálogo UAD-ng, su descripción, si está protegida y los hallazgos de seguridad.
+PROMPT = """Eres un experto en optimización de celulares Android de empresa. Te adjunto el archivo JSON que exportó DroidOps de un celular de la oficina (formato "droidops-analisis-ia"). Trae el modelo, la versión de Android, cada app con su estado, su riesgo según el catálogo UAD-ng, su descripción completa, si está protegida y los hallazgos de seguridad.
 
 Tu tarea:
 1. Analiza las apps y resume en español, en pocas líneas, qué sobra, qué gasta batería o datos sin necesidad y qué riesgos de seguridad ves.
 2. Propón cambios para un celular de trabajo: quitar bloatware, publicidad, telemetría y juegos; restringir en segundo plano lo que se usa poco; conservar lo necesario para trabajar (llamadas, SMS, correo, WhatsApp, cámara, apps corporativas y de banco, actualizaciones del sistema).
 3. Al final, entrega UN SOLO bloque ```json``` con un perfil de DroidOps.
+
+Antes de proponer:
+- Lee completa la descripción de cada app que pienses quitar, desactivar o restringir: las advertencias (qué deja de funcionar, reinicios en bucle, bloqueo del equipo) suelen ir al final. Si trae "descripcion_original" (texto del catálogo en inglés), léelo también: puede advertir cosas que el resumen en español no menciona.
+- Si con el cambio se pierde alguna función, dilo en "motivo". Si la advertencia es grave (emergencias, llamadas, reinicios en bucle, bloqueo del equipo), no propongas el cambio.
+- Para la seguridad usa "hallazgos_seguridad" y "auditoria_seguridad". Si su "estado" es "parcial", di qué falta revisar ("sin_revisar") y no concluyas que el equipo está bien en esos puntos.
 
 Reglas obligatorias:
 - Las apps con "empresa": true son de la empresa: nunca las quites ni las restrinjas; propón "prioritize" para ellas si están activas.
@@ -72,10 +82,11 @@ SHORT_MESSAGE = "Analiza este archivo de DroidOps y sigue las instrucciones que 
 
 INSTRUCTIONS = [
     "Conecte el celular y pulse <b>Escanear</b> en Dispositivo (el escaneo completo da más información). "
-    "Si quiere que Claude considere la seguridad, ejecute también <b>Seguridad &gt; Auditar ahora</b>.",
+    "<b>Déjelo conectado</b>: al exportar, DroidOps audita también la seguridad.",
     "Aquí, pulse <b>Exportar equipo para IA</b> y guarde el archivo JSON. Es un informe completo: todas "
-    "las apps con estado, riesgo, descripción y si están protegidas, los hallazgos de seguridad y "
-    "<b>el prompt para Claude ya incluido</b>. No incluye la serie del equipo ni los datos del responsable.",
+    "las apps con estado, riesgo, descripción con sus advertencias y si están protegidas, los hallazgos de "
+    "seguridad y <b>el prompt para Claude ya incluido</b>. No incluye la serie del equipo ni los datos del "
+    "responsable.",
     "Abra Claude (<a href='https://claude.ai'>claude.ai</a> o la app de escritorio), inicie una "
     "conversación nueva, <b>adjunte el archivo exportado</b> y escriba: <i>Analiza este archivo de "
     "DroidOps y sigue las instrucciones que trae</i> (botón <b>Copiar mensaje corto</b>). Si prefiere, "
@@ -103,7 +114,43 @@ def build_prompt(conn: sqlite3.Connection, device_id: int | None, today: date | 
     )
 
 
-def export_for_ai(conn: sqlite3.Connection, device_id: int) -> dict:
+def _security(conn: sqlite3.Connection, device: sqlite3.Row, scan_id: int, today: date) -> tuple[dict, list[dict]]:
+    """(estado de la auditoría, hallazgos) para el informe.
+
+    Los hallazgos de la última auditoría se completan con los chequeos que no necesitan el celular, repetidos
+    hoy sobre el último escaneo. Así el atraso del parche sale aunque nadie haya auditado el equipo, y
+    ``sin_revisar`` dice qué falta: una lista vacía no debe leerse como "no hay problemas".
+    """
+    packages = stored_packages(conn, device["id"], scan_id)
+
+    def gone(target: str | None) -> bool:
+        if not target or not is_package_name(target):
+            return False
+        return target not in packages or packages[target].state == PackageState.UNINSTALLED_USER0
+
+    recalculated = {check.CODE for check in STORED_CHECKS}
+    stored, when = latest_findings(conn, device["id"])
+    stored = [f for f in stored if f["check_code"] not in recalculated]
+    if when is None:
+        pending = [check.TITLE for check in ALL_CHECKS if check.CODE not in recalculated]
+    else:
+        failed = {f["check_code"] for f in stored if f["detail"].startswith(INCOMPLETE)}
+        pending = [check.TITLE for check in ALL_CHECKS if check.CODE in failed]
+
+    info = DeviceInfo(serial=device["serial"], sdk=device["sdk"], security_patch=device["security_patch"])
+    fresh = run_audit(AuditContext(None, info, packages, today, load_suspicious()), checks=STORED_CHECKS)
+    rows = [(f["severity"], f["detail"], f["recommendation"]) for f in stored if not gone(f["target"])]
+    rows += [(f.severity.value, f.detail, f.recommendation) for f in fresh]
+    rows.sort(key=lambda row: SEVERITY_ORDER.get(row[0], 9))
+    status = {"estado": "parcial" if pending else "completa", "fecha": when, "sin_revisar": pending}
+    return status, [
+        {"severidad": SEVERITY_ES.get(severity, severity), "detalle": detail, "recomendacion": recommendation}
+        for severity, detail, recommendation in rows if severity != "info"
+    ]
+
+
+def export_for_ai(conn: sqlite3.Connection, device_id: int, today: date | None = None) -> dict:
+    today = today or date.today()
     device = get_device(conn, device_id)
     if device is None:
         raise ProfileError(f"No existe el equipo {device_id}.")
@@ -125,29 +172,34 @@ def export_for_ai(conn: sqlite3.Connection, device_id: int) -> dict:
             "tipo": "sistema" if row["is_system"] else "usuario",
             "riesgo": entry.risk_es if entry.removal else "Sin clasificar",
             "lista": entry.list,
-            "descripcion": (entry.description or "")[:300] or None,
+            # Completa: las advertencias suelen ir al final del texto.
+            "descripcion": entry.description or None,
             "protegida": protected,
             "empresa": entry.keep_always,
         }
+        if entry.description_catalog and entry.description_catalog != entry.description:
+            # El resumen en español es corto; el original puede traer advertencias que no menciona.
+            app["descripcion_original"] = entry.description_catalog
         if not row["is_system"]:
             app["instalador"] = row["installer"]
         if entry.needed_by:
-            app["la_necesitan"] = entry.needed_by[:10]
+            app["la_necesitan"] = entry.needed_by
         if entry.notes:
             app["notas_empresa"] = entry.notes
         apps.append(app)
-    findings, _ = latest_findings(conn, device_id)
+    audit, findings = _security(conn, device, scan_id, today)
     return {
         "formato": EXPORT_FORMAT,
         "version": 1,
         # El prompt va dentro del archivo: en Claude basta con adjuntarlo y escribir SHORT_MESSAGE.
-        "instrucciones_para_claude": build_prompt(conn, device_id),
+        "instrucciones_para_claude": build_prompt(conn, device_id, today),
         "generado_por": f"{APP_NAME} {__version__}",
-        "fecha": date.today().isoformat(),
+        "fecha": today.isoformat(),
         "equipo": {
             "marca": device["manufacturer"], "familia": device["brand_family"], "modelo": device["model"],
             "android": device["android_release"], "sdk": device["sdk"], "capa": device["rom_display"],
             "parche_seguridad": device["security_patch"],
+            "parche_meses_de_atraso": patch_age_months(device["security_patch"], today),
             "bateria": {"nivel": scan["battery_level"], "salud": scan["battery_health"]},
             "almacenamiento_libre_mb": scan["storage_free_mb"], "almacenamiento_total_mb": scan["storage_total_mb"],
         },
@@ -157,21 +209,43 @@ def export_for_ai(conn: sqlite3.Connection, device_id: int) -> dict:
             "protegidas": sum(a["protegida"] for a in apps),
             "de_la_empresa": sum(a["empresa"] for a in apps),
         },
-        "hallazgos_seguridad": [
-            {"severidad": f["severity_es"], "detalle": f["detail"], "recomendacion": f["recommendation"]}
-            for f in findings if f["severity"] != "info"
-        ],
+        "auditoria_seguridad": audit,
+        "hallazgos_seguridad": findings,
         "acciones_permitidas": AI_ACTIONS,
         "ajustes_permitidos": list(ALLOWED_SETTINGS),
         "apps": apps,
     }
 
 
-def save_export(conn: sqlite3.Connection, device_id: int, path: Path) -> Path:
+def save_export(conn: sqlite3.Connection, device_id: int, path: Path) -> dict:
+    """Guarda el informe y devuelve lo exportado."""
+    data = export_for_ai(conn, device_id)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(export_for_ai(conn, device_id), ensure_ascii=False, indent=1), encoding="utf-8")
-    return path
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    return data
+
+
+def security_summary(data: dict) -> str:
+    """Una frase para el usuario: qué lleva el informe de seguridad y qué le falta."""
+    audit, count = data["auditoria_seguridad"], len(data["hallazgos_seguridad"])
+    when = f" (auditoría del {audit['fecha']})" if audit["fecha"] else ""
+    text = f"Seguridad: {count} hallazgo(s){when}."
+    if audit["estado"] == "parcial":
+        text += (f" Falta revisar: {', '.join(audit['sin_revisar'])}. Para incluirlo, conecte el celular y "
+                 "exporte de nuevo.")
+    return text
+
+
+def read_answer_file(path: Path) -> str:
+    """Texto de la respuesta guardada en un archivo, en la codificación que haya usado Windows."""
+    raw = Path(path).read_bytes()
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16", errors="replace")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("cp1252", errors="replace")          # "ANSI" del Bloc de notas
 
 
 def extract_profile_json(text: str) -> dict:

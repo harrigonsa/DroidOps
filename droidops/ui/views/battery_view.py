@@ -31,7 +31,7 @@ class BatteryView(QWidget):
         self.days.setValue(30)
         self.days.setSuffix(" días")
         self.analyze = button("Analizar consumo", primary=True)
-        self.analyze.clicked.connect(self.run_analysis)
+        self.analyze.clicked.connect(lambda: self.run_analysis())
         self.summary = muted("Pulse Analizar con el celular conectado.")
         row = hbox(self.analyze, muted("Sin uso hace más de:"), self.days)
         layout.addLayout(row)

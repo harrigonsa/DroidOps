@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.3.1 — AI analysis fixes
+
+### Fixed
+- **Import answer** (*Importar respuesta*) said the answer was empty even with the JSON pasted in the box: the
+  click itself was taken as the text. *Import from file* was not affected.
+- **The security section of the AI report was empty** unless someone had run *Seguridad › Auditar ahora*
+  before, so Claude could read it as "no problems". Exporting with the phone connected now runs the audit
+  first (a few seconds, read-only). Without the phone, the report still includes the age of the security
+  patch, sideloaded apps and known suspicious apps, and lists what was not checked
+  (`auditoria_seguridad.sin_revisar`).
+- **App descriptions in the AI report were cut at 300 characters**, losing warnings that usually come last
+  (for example, that removing `com.android.emergency` disables SOS alerts). They are now complete, and apps
+  with a Spanish summary also carry the original catalog text (`descripcion_original`).
+- *Import from file* did nothing with files saved as UTF-16 or ANSI.
+- Cancelling an audit during its last step is now respected.
+
+### Changed
+- The prompt asks Claude to read each description to the end, to say in the reason what stops working, and not
+  to propose changes with a serious warning (emergencies, calls, boot loops, lock-out).
+- Long tooltips in *Paquetes* say when the text continues in the detail panel.
+
 ## v0.3.0 — quick method (one PowerShell line, no traces)
 
 ### New

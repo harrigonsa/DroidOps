@@ -27,3 +27,6 @@ ALL_CHECKS = [
     developer,
     suspicious,
 ]
+
+# No consultan el celular: se pueden repetir en cualquier momento con el último escaneo guardado.
+STORED_CHECKS = [sideloaded, patch, suspicious]

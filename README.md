@@ -51,7 +51,8 @@
 - **Fleet management:** inventory (owner, department, asset tag), reusable **profiles** you can export and
   import as JSON, "save session as profile", and alerts when a vendor update brings back removed apps.
 - **AI analysis with Claude:** export an exhaustive report of the connected phone (every app with state,
-  risk, description and protection flag, plus security findings) that already contains the prompt.
+  risk, full description with its warnings and protection flag, plus a security audit run on the spot) that
+  already contains the prompt.
   Attach it in Claude, get back a DroidOps profile JSON, import it and apply it — always through the
   preview and the guardrails. Claude never connects to the phone; serial numbers and owner data are not
   exported.

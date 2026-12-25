@@ -33,6 +33,7 @@ MANUAL_INSTALLERS = {
     "com.android.shell": "Instalada por ADB",
 }
 SEVERITY_ORDER = {Severity.ALTA: 0, Severity.MEDIA: 1, Severity.BAJA: 2, Severity.INFO: 3}
+INCOMPLETE = "No se pudo completar"        # inicio del hallazgo que deja un chequeo que falló
 
 
 def installer_label(installer: str | None) -> str:
@@ -56,7 +57,7 @@ class Finding:
 
 @dataclass
 class AuditContext:
-    client: AdbClient
+    client: AdbClient | None                # None: sin celular (solo sirve para STORED_CHECKS)
     info: DeviceInfo
     packages: dict[str, PackageInfo]
     today: date = field(default_factory=date.today)
@@ -124,7 +125,7 @@ def run_audit(ctx: AuditContext, checks=None) -> list[Finding]:
         except Exception as exc:  # noqa: BLE001 - un chequeo roto no tumba la auditoría
             log.exception("Falló el chequeo %s", check.CODE)
             findings.append(
-                Finding(check.CODE, Severity.INFO, None, f"No se pudo completar: {exc}",
+                Finding(check.CODE, Severity.INFO, None, f"{INCOMPLETE}: {exc}",
                         "Repita la auditoría; si persiste, revise el log.")
             )
     findings.sort(key=lambda f: (SEVERITY_ORDER[f.severity], f.check_code, f.target or ""))

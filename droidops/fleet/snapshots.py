@@ -73,6 +73,30 @@ def scan_packages(conn: sqlite3.Connection, scan_id: int) -> dict[str, sqlite3.R
     }
 
 
+def stored_packages(conn: sqlite3.Connection, device_id: int, scan_id: int) -> dict[str, PackageInfo]:
+    """Las apps de un escaneo guardado. Los escaneos rápidos (antes y después de aplicar) no leen versión ni
+    fechas: esos datos se completan con el último escaneo detallado del mismo equipo."""
+    details = {
+        row["package"]: row
+        for row in conn.execute(
+            "SELECT p.* FROM scan_packages p JOIN scans s ON s.id = p.scan_id "
+            "WHERE s.device_id = ? AND s.id <= ? AND p.first_install IS NOT NULL ORDER BY s.id",
+            (device_id, scan_id),
+        )
+    }
+    packages = {}
+    for name, row in scan_packages(conn, scan_id).items():
+        known = details.get(name, row)
+        packages[name] = PackageInfo(
+            package=name, state=PackageState(row["state"]), is_system=bool(row["is_system"]),
+            installer=row["installer"] or known["installer"], apk_path=row["apk_path"] or known["apk_path"],
+            version_name=row["version_name"] or known["version_name"],
+            first_install=row["first_install"] or known["first_install"],
+            last_update=row["last_update"] or known["last_update"],
+        )
+    return packages
+
+
 def package_states(conn: sqlite3.Connection, scan_id: int) -> dict[str, str]:
     return {
         row["package"]: row["state"]
