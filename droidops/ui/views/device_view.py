@@ -22,7 +22,6 @@ from droidops.ui import flows, tasks
 from droidops.ui.state import AppState
 from droidops.ui.tasks import DevicesSnapshot, ScanSummary
 from droidops.catalog.resolver import protected_packages
-from droidops.config import is_portable
 from droidops.fleet.snapshots import latest_scan_id, package_states
 from droidops.ui.widgets.common import Banner, Card, button, hbox, muted, title
 from droidops.ui.widgets.protect import PRIORITY_HELP, PROTECT_SHORT, PROTECT_TITLE, SHIELD, ProtectCard, protect_text
@@ -47,17 +46,6 @@ class DeviceView(QWidget):
         layout.setSpacing(12)
         layout.addWidget(title("Dispositivo"))
 
-        if is_portable():
-            portable = Banner("", "warn")
-            portable.show_text(
-                "<b>Modo portátil.</b> DroidOps corre desde una carpeta temporal y al cerrarlo se borra todo de "
-                "este PC: el programa, sus datos, el historial y la copia de adb. Mientras esté abierto puede "
-                "deshacer cualquier cambio; después, no desde aquí. Los reportes se guardan donde usted elija "
-                "(por defecto, el Escritorio). El celular pedirá autorizar la depuración USB cada vez: no "
-                "marque \"Permitir siempre\" si el PC no es suyo.", "warn")
-            portable.setTextFormat(Qt.RichText)
-            self.portable_banner = portable
-            layout.addWidget(portable)
         self.status = Banner("Buscando celulares...", "info")
         layout.addWidget(self.status)
         self.hints = Banner("", "warn")
@@ -103,12 +91,10 @@ class DeviceView(QWidget):
             grid.addWidget(value, row // 3 * 2 + 1, row % 3)
             self.fields[key] = value
         self.card.body.addLayout(grid)
-        self.scan_full = button("Escanear", primary=True,
-                                tooltip="Lee todas las apps con versión y fechas de las de usuario (tarda más).")
-        self.scan_quick = button("Escaneo rápido", tooltip="Solo estados, sin versión ni fechas.")
-        self.scan_full.clicked.connect(lambda: self.scan(True))
-        self.scan_quick.clicked.connect(lambda: self.scan(False))
-        self.card.body.addLayout(hbox(self.scan_full, self.scan_quick))
+        self.scan_button = button("Escanear", primary=True,
+                                  tooltip="Lee todas las apps, con versión, fechas e instalador de las de usuario.")
+        self.scan_button.clicked.connect(self.scan)
+        self.card.body.addLayout(hbox(self.scan_button))
         self.scan_result = muted("")
         self.card.body.addWidget(self.scan_result)
         layout.addWidget(self.card)
@@ -176,8 +162,7 @@ class DeviceView(QWidget):
     def _device_changed(self) -> None:
         device = self.state.connected
         has = device is not None
-        for b in (self.scan_full, self.scan_quick):
-            b.setEnabled(has and not self.state.runner.busy)
+        self.scan_button.setEnabled(has and not self.state.runner.busy)
         if not has:
             for value in self.fields.values():
                 value.setText("-")
@@ -248,8 +233,7 @@ class DeviceView(QWidget):
         self.protect_status.setText(text)
 
     def _busy(self, busy: bool) -> None:
-        for b in (self.scan_full, self.scan_quick):
-            b.setEnabled(not busy and self.state.connected is not None)
+        self.scan_button.setEnabled(not busy and self.state.connected is not None)
 
     def _show_guide(self) -> None:
         guide = self.guides.for_brand(self.brand.currentData())
@@ -258,10 +242,10 @@ class DeviceView(QWidget):
 
     # --- acciones ---------------------------------------------------------------------------
 
-    def scan(self, details: bool) -> None:
+    def scan(self) -> None:
         if not self.state.require_device(self):
             return
-        self.state.runner.run("Escaneando el equipo", tasks.scan_device, self.state.serial, details,
+        self.state.runner.run("Escaneando el equipo", tasks.scan_device, self.state.serial,
                               on_done=self._scanned, parent=self, cancellable=True)
 
     def _scanned(self, summary: ScanSummary) -> None:

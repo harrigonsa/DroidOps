@@ -90,7 +90,7 @@ try {
     if ($LASTEXITCODE -ne 0 -or -not $version) { throw 'El ejecutable no respondió a --version.' }
     Write-Host $version
 
-    # Huella para el método rápido (run.ps1 la verifica antes de ejecutar): se publica junto al .exe.
+    # Huella para comprobar la descarga: se publica junto al .exe.
     $huella = (Get-FileHash $exe -Algorithm SHA256).Hash
     [IO.File]::WriteAllText("$exe.sha256", "$huella  DroidOps.exe`n", (New-Object Text.UTF8Encoding $false))
     Write-Host "SHA-256: $huella  (dist\DroidOps.exe.sha256)"

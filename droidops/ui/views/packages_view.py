@@ -28,7 +28,7 @@ from droidops.actions.types import ActionType
 from droidops.audit.base import installer_label
 from droidops.catalog.resolver import CatalogResolver, ResolvedEntry, delete_override, set_override
 from droidops.catalog.uad import RISK_LABELS_ES
-from droidops.fleet.snapshots import latest_scan_id, scan_packages
+from droidops.fleet.snapshots import latest_scan_id, stored_packages
 from droidops.ui import flows
 from droidops.ui.state import AppState
 from droidops.ui.theme import risk_colors
@@ -404,9 +404,9 @@ class PackagesView(QWidget):
             return
         resolver = CatalogResolver(self.state.conn)
         rows = [
-            PackageRow(pkg, r["state"], bool(r["is_system"]), r["installer"], r["version_name"],
-                       r["first_install"], r["last_update"], resolver.get(pkg))
-            for pkg, r in scan_packages(self.state.conn, self.scan_id).items()
+            PackageRow(pkg, p.state.value, p.is_system, p.installer, p.version_name, p.first_install, p.last_update,
+                       resolver.get(pkg))
+            for pkg, p in stored_packages(self.state.conn, device_id, self.scan_id).items()
         ]
         self.model.load(rows)
         scan = self.state.conn.execute("SELECT started_at FROM scans WHERE id = ?", (self.scan_id,)).fetchone()

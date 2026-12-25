@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.4.0 — always a complete analysis
+
+### Removed
+- The PowerShell **quick method** (`run.ps1`) and the app's portable mode. Download `DroidOps.exe` instead: it
+  needs no installation and keeps your history, so changes can always be undone.
+- **Escaneo rápido** and `scan --sin-detalles`: every scan now reads the full details.
+
+### Fixed
+- Scans read version, dates and installer for only the first 80 user apps, and the audit checked permissions
+  for the first 120–150. Every app is now covered.
+- *Paquetes* lost the version and dates of apps after applying changes.
+
 ## v0.3.1 — AI analysis fixes
 
 ### Fixed

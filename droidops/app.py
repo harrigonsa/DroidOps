@@ -6,7 +6,7 @@ import logging
 import sys
 
 from droidops import APP_NAME, __version__
-from droidops.config import get_paths, is_portable
+from droidops.config import get_paths
 from droidops.core.logging_setup import setup_logging
 
 log = logging.getLogger("droidops")
@@ -69,14 +69,6 @@ def run(argv: list[str] | None = None) -> int:
     window = MainWindow(state)
     window.show()
     code = app.exec()
-    if is_portable():
-        # Método rápido: se apaga el servidor de adb que arrancó esta copia, para poder borrar su carpeta.
-        try:
-            location = workspace.adb_location(conn)
-            if location is not None and paths.home in location.path.parents:
-                workspace.root_client(conn).kill_server()
-        except Exception:  # noqa: BLE001 - el lanzador lo intenta de nuevo
-            log.warning("No se pudo apagar el servidor de adb al cerrar", exc_info=True)
     conn.close()
     log.info("%s: fin de la interfaz", APP_NAME)
     return code

@@ -89,7 +89,6 @@ def read_packages(
     client: AdbClient,
     *,
     details: bool = True,
-    max_details: int = 80,
     progress: Callable[[int, int, str], None] | None = None,
 ) -> list[PackageInfo]:
     """Todos los paquetes del usuario 0 con su estado. Detalles (versión, fechas) solo de las
@@ -124,7 +123,7 @@ def read_packages(
         )
 
     if details:
-        user_apps = [p for p in packages if not p.is_system][:max_details]
+        user_apps = [p for p in packages if not p.is_system]
         for index, pkg in enumerate(user_apps, start=1):
             if progress:
                 progress(index, len(user_apps), pkg.package)

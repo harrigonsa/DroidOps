@@ -16,10 +16,6 @@ from typing import Any
 from droidops import APP_NAME
 
 ENV_HOME = "DROIDOPS_HOME"
-# Modo portátil (lo activa run.ps1, el "método rápido"): todo vive en una carpeta temporal que se
-# borra al cerrar. Los reportes se ofrecen en la carpeta que diga DROIDOPS_REPORTS_DIR (el Escritorio).
-ENV_PORTABLE = "DROIDOPS_PORTABLE"
-ENV_REPORTS = "DROIDOPS_REPORTS_DIR"
 DB_FILENAME = "droidops.db"
 LOG_FILENAME = "droidops.log"
 
@@ -71,8 +67,7 @@ class AppPaths:
 
     @property
     def reports_dir(self) -> Path:
-        override = os.environ.get(ENV_REPORTS, "").strip()
-        return Path(override) if override else self.home / "reportes"
+        return self.home / "reportes"
 
     @property
     def backups_dir(self) -> Path:
@@ -95,11 +90,6 @@ def data_home() -> Path:
     if local_appdata:
         return Path(local_appdata) / APP_NAME
     return Path.home() / "AppData" / "Local" / APP_NAME
-
-
-def is_portable() -> bool:
-    """True si DroidOps corre con el método rápido: al cerrar se borra todo lo que creó en este PC."""
-    return os.environ.get(ENV_PORTABLE, "").strip() == "1"
 
 
 def get_paths() -> AppPaths:

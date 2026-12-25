@@ -81,7 +81,7 @@ Formato exacto del JSON:
 SHORT_MESSAGE = "Analiza este archivo de DroidOps y sigue las instrucciones que trae en \"instrucciones_para_claude\"."
 
 INSTRUCTIONS = [
-    "Conecte el celular y pulse <b>Escanear</b> en Dispositivo (el escaneo completo da más información). "
+    "Conecte el celular y pulse <b>Escanear</b> en Dispositivo. "
     "<b>Déjelo conectado</b>: al exportar, DroidOps audita también la seguridad.",
     "Aquí, pulse <b>Exportar equipo para IA</b> y guarde el archivo JSON. Es un informe completo: todas "
     "las apps con estado, riesgo, descripción con sus advertencias y si están protegidas, los hallazgos de "
@@ -161,6 +161,7 @@ def export_for_ai(conn: sqlite3.Connection, device_id: int, today: date | None =
     resolver = CatalogResolver(conn)
     general, brands = load_never_remove()
     state_es = {"enabled": "activa", "disabled": "desactivada", "uninstalled_user0": "desinstalada"}
+    known = stored_packages(conn, device_id, scan_id)
     apps = []
     for row in conn.execute("SELECT * FROM scan_packages WHERE scan_id = ? ORDER BY package", (scan_id,)):
         entry = resolver.get(row["package"])
@@ -181,7 +182,7 @@ def export_for_ai(conn: sqlite3.Connection, device_id: int, today: date | None =
             # El resumen en español es corto; el original puede traer advertencias que no menciona.
             app["descripcion_original"] = entry.description_catalog
         if not row["is_system"]:
-            app["instalador"] = row["installer"]
+            app["instalador"] = known[row["package"]].installer
         if entry.needed_by:
             app["la_necesitan"] = entry.needed_by
         if entry.notes:

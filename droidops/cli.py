@@ -353,7 +353,7 @@ def cmd_scan(cli: Cli) -> int:
     cli.refresh_catalog_if_needed()
     first = baseline_scan_id(cli.conn, device_id) is None
     print(f"Escaneando {info.manufacturer} {info.model} ({info.serial})...")
-    packages = read_packages(client, details=not cli.args.sin_detalles)
+    packages = read_packages(client)
     kind = ScanKind.INICIAL if first else ScanKind.REESCANEO
     scan_id = save_scan(cli.conn, device_id, info, packages, kind)
     counts = Counter(p.state.value for p in packages)
@@ -744,8 +744,7 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--si", action="store_true", help="no pedir confirmación")
 
     sub.add_parser("info", help="ficha del celular conectado")
-    scan = sub.add_parser("scan", help="escanear paquetes y guardar la instantánea")
-    scan.add_argument("--sin-detalles", action="store_true", help="no leer versión/fechas de cada app (más rápido)")
+    sub.add_parser("scan", help="escanear paquetes y guardar la instantánea")
 
     cat = sub.add_parser("catalog", help="catálogo de bloatware (UAD-ng)")
     cat_sub = cat.add_subparsers(dest="catalog_command", metavar="acción", required=True)

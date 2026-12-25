@@ -98,7 +98,7 @@ def test_full_flow(run, tmp_path):
     code, out = run("apply", "--profile", "Samsung - Oficina", "--si")
     assert code == 0 and "completa" in out
     run.dev.packages["com.facebook.appmanager"].installed = True   # "actualización del fabricante"
-    code, out = run("scan", "--sin-detalles")
+    code, out = run("scan")
     assert "volvieron" in out and "com.facebook.appmanager" in out
 
     code, out = run("undo", "--baseline", "--si")
@@ -127,7 +127,7 @@ def test_full_flow(run, tmp_path):
 
 
 def test_expert_mode_prompts_twice(run):
-    run("scan", "--sin-detalles")
+    run("scan")
     run.answers.extend(["EXPERTO", "otra cosa"])
     code, out = run("apply", "--uninstall", "com.samsung.android.providers.context", "--experto", "--si")
     assert code == 1 and "Modo experto no activado" in out
@@ -143,7 +143,7 @@ def test_no_device_gives_hints(run):
 
 
 def test_incomplete_session_is_reported(run):
-    run("scan", "--sin-detalles")
+    run("scan")
     run.fake.disconnect_after_mutations = 1
     code, out = run("apply", "--uninstall", "com.facebook.appmanager", "com.facebook.services", "--si")
     assert code == 2 and "incompleta" in out and "resume --session 1" in out

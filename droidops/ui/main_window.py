@@ -8,7 +8,6 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QMainWindow, QSt
 
 from droidops import APP_NAME, AUTHOR, AUTHOR_SPECIALTY, AUTHOR_TITLE, COUNTRY, __version__
 from droidops.catalog.uad import catalog_status
-from droidops.config import is_portable
 from droidops.ui.state import AppState
 from droidops.ui.views.battery_view import BatteryView
 from droidops.ui.views.device_view import DeviceView
@@ -36,8 +35,7 @@ class MainWindow(QMainWindow):
     def __init__(self, state: AppState):
         super().__init__()
         self.state = state
-        self.portable = is_portable()
-        self.setWindowTitle(f"{APP_NAME} {__version__}" + (" — modo portátil" if self.portable else ""))
+        self.setWindowTitle(f"{APP_NAME} {__version__}")
         self.resize(1360, 860)
         self.setMinimumSize(1000, 640)
 
@@ -80,12 +78,6 @@ class MainWindow(QMainWindow):
         bar.addWidget(self.device_label, 1)
         bar.addPermanentWidget(self.catalog_label)
         bar.addPermanentWidget(self.mode_label)
-        if self.portable:
-            self.portable_label = QLabel("  Modo portátil: al cerrar se borra todo de este PC  ")
-            self.portable_label.setProperty("role", "mode-expert")
-            self.portable_label.setToolTip("Lo abrió con el método rápido. Al cerrar DroidOps se borran el programa, "
-                                           "sus datos, el historial y la copia de adb.")
-            bar.addPermanentWidget(self.portable_label)
 
         state.device_changed.connect(self._update_status)
         state.devices_changed.connect(lambda _: self._update_status())
@@ -129,23 +121,8 @@ class MainWindow(QMainWindow):
                                         "actual. ¿Cerrar de todos modos?"):
             event.ignore()
             return
-        if self.portable and not self._confirm_portable_close():
-            event.ignore()
-            return
         self.state.shutdown()
         event.accept()
-
-    def _confirm_portable_close(self) -> bool:
-        """En modo portátil el historial se borra al cerrar: si se aplicó algo, avisar antes."""
-        sessions = self.state.conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
-        if not sessions:
-            return True
-        return self.state.ui.ask(
-            self, "Cerrar el modo portátil",
-            "Al cerrar, DroidOps borra de este PC todo lo que creó, incluido el historial: ya no podrá deshacer "
-            "desde aquí los cambios hechos en el celular (siguen siendo reversibles a mano o con DroidOps "
-            "instalado).\n\nAntes de cerrar: pruebe el celular (Historial > Lista de pruebas) y, si lo necesita, "
-            "guarde el reporte en el Escritorio o en una memoria USB.\n\n¿Cerrar y borrar todo?")
 
 
 __all__ = ["MainWindow", "Qt"]

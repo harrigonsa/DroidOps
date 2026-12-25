@@ -149,7 +149,7 @@ def connect(env) -> None:
 
 
 def scan(env) -> None:
-    env["window"].views["dispositivo"].scan(False)
+    env["window"].views["dispositivo"].scan()
     wait_idle(env["state"])
 
 
@@ -742,30 +742,31 @@ def test_protect_without_phone_only_saves_protection(env):
     assert not can_prioritize and [c.package for c in choices] == ["com.miempresa.ventas"]
     assert "Protegidas (1)" in ui.last("info") and "Dar prioridad" in ui.last("info")
 
-# --- modo portátil (método rápido) ------------------------------------------------------------------
 
-def test_portable_mode_warns_and_confirms_close(qapp, app_home, monkeypatch, tmp_path):
-    monkeypatch.setenv("DROIDOPS_PORTABLE", "1")
-    monkeypatch.setenv("DROIDOPS_REPORTS_DIR", str(tmp_path / "Escritorio"))
-    from droidops.config import get_paths
+# --- análisis siempre completo ---------------------------------------------------------------------
 
-    assert get_paths().reports_dir == tmp_path / "Escritorio"
-    dev = samsung_device()
-    workspace = Workspace(app_home, transport=FakeAdb(dev), usb_lister=lambda: [])
-    conn = open_database()
-    ui = FakeUi()
-    state = AppState(workspace, conn, monitor=False, dialogs=ui)
-    window = MainWindow(state)
-    try:
-        assert "modo portátil" in window.windowTitle()
-        assert "se borra todo" in window.portable_label.text()
-        assert "Modo portátil" in window.views["dispositivo"].portable_banner.text()
-        assert window._confirm_portable_close()            # sin cambios aplicados: cierra sin preguntar
-        conn.execute("INSERT INTO devices (serial, first_seen_at, last_seen_at) VALUES ('X', 'a', 'a')")
-        conn.execute("INSERT INTO sessions (device_id, windows_user, started_at, status) VALUES (1, 'u', 'a', 'completa')")
-        ui.answers.append(False)
-        assert not window._confirm_portable_close()
-    finally:
-        state.shutdown()
-        window.close()
-        conn.close()
+def test_every_user_app_is_read_and_details_survive_the_actions(env):
+    state, window, dev = env["state"], env["window"], env["dev"]
+    for i in range(160):
+        name = f"com.muchas.app{i:03d}"
+        dev.add(name, system=False, installer="com.android.vending", version_name="1.0",
+                first_install="2026-01-01 10:00:00")
+        dev.appops[(name, "REQUEST_INSTALL_PACKAGES")] = "allow"
+    connect(env)
+    scan(env)
+    packages = window.views["paquetes"]
+
+    def rows():
+        return {r.package: r for r in packages.model.rows}
+
+    assert all(rows()[f"com.muchas.app{i:03d}"].version == "1.0" for i in range(160))
+    check(packages, FB)
+    packages.apply(ActionType.UNINSTALL)
+    wait_idle(state)
+    assert rows()[FB].state == "uninstalled_user0"
+    assert rows()["com.muchas.app159"].version == "1.0"          # el escaneo posterior no lo borra
+
+    window.views["seguridad"].run_audit()
+    wait_idle(state)
+    allowed = {f.target for f in window.views["seguridad"].findings if f.check_code == "origenes_desconocidos"}
+    assert {f"com.muchas.app{i:03d}" for i in range(160)} <= allowed

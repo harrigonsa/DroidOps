@@ -97,7 +97,7 @@ def main() -> int:
 
     state.poll()
     wait(state)
-    window.views["dispositivo"].scan(True)
+    window.views["dispositivo"].scan()
     wait(state)
     update_device_metadata(conn, state.device_id, owner_name="Laura Gómez", area="Ventas",
                            asset_tag="CEL-0142", notes="Equipo de demostración")

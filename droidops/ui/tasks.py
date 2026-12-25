@@ -157,14 +157,14 @@ def refresh_catalog_if_needed(ctx: TaskContext) -> str | None:
         return f"No se pudo actualizar el catálogo: {exc}"
 
 
-def scan_device(ctx: TaskContext, serial: str, details: bool = True) -> ScanSummary:
+def scan_device(ctx: TaskContext, serial: str) -> ScanSummary:
     client = ctx.client(serial)
     ctx.step(0, 0, "Leyendo la ficha del equipo...")
     info = read_device_info(client)
     device_id = upsert_device(ctx.conn, info)
     catalog_message = refresh_catalog_if_needed(ctx)
     ctx.step(0, 0, "Leyendo la lista de paquetes...")
-    packages = read_packages(client, details=details, progress=ctx.step)
+    packages = read_packages(client, progress=ctx.step)
     first = baseline_scan_id(ctx.conn, device_id) is None
     kind = ScanKind.INICIAL if first else ScanKind.REESCANEO
     scan_id = save_scan(ctx.conn, device_id, info, packages, kind)

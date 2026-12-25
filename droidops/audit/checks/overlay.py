@@ -7,7 +7,6 @@ from droidops.core.enums import Severity
 CODE = "superposicion"
 TITLE = "Mostrar sobre otras apps"
 OP = "SYSTEM_ALERT_WINDOW"
-MAX_FALLBACK = 120
 
 
 def _apps_with_overlay(ctx: AuditContext) -> set[str]:
@@ -16,7 +15,7 @@ def _apps_with_overlay(ctx: AuditContext) -> set[str]:
         return parsers.parse_query_op(result.stdout)
     # Android viejo sin query-op: se revisa app por app (solo las de usuario).
     found = set()
-    user_apps = [p for p, info in ctx.packages.items() if not info.is_system][:MAX_FALLBACK]
+    user_apps = [p for p, info in ctx.packages.items() if not info.is_system]
     for pkg in user_apps:
         mode = parsers.parse_appops_mode(ctx.client.shell_text("cmd", "appops", "get", pkg, OP), OP)
         if mode == "allow":

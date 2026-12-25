@@ -1,6 +1,6 @@
 """DroidOps: optimización de celulares Android de la oficina por ADB, sin root."""
 
-__version__ = "0.3.1"
+__version__ = "0.4.0"
 APP_NAME = "DroidOps"
 
 # Creador del programa (se muestra en Acerca de, la barra lateral, los reportes y el .exe).
